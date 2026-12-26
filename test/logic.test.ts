@@ -71,6 +71,7 @@ test('router address: query, then saved, then page host', () => {
 
 test('a typed robot address becomes a router URL', () => {
   assert.equal(routerUrl('', '100.64.0.1', 'localhost'), 'ws://100.64.0.1:7582');
+  assert.equal(routerUrl('', null, 'kiwi.kamathrobotics.com'), 'ws://kiwi:7582');
   assert.equal(routerUrl('', 'kiwi:9000', 'localhost'), 'ws://kiwi:9000');
   assert.equal(routerUrl('', 'ws://a:1', 'localhost'), 'ws://a:1');
 });

@@ -9,7 +9,7 @@ Plan and design: [PRD](docs/PRD.md) · [Design](docs/DESIGN.md) · [Roadmap](doc
 
 ## Run
 
-The map buttons and the mode switch need the matching changes in `lekiwi_ros2` (`slam_swap.py`, `localization_monitor_node.py`), which are not published yet.
+The map buttons and the mode switch need the matching changes in `lekiwi_ros2` (`slam_swap.py`, `localization_monitor_node.py`).
 
 On Kiwi, start the WebSocket router, then the bringup. On this robot, crontab also starts the router at boot:
 
@@ -130,6 +130,11 @@ Meshes in `public/share/` are reduced copies of the `lekiwi_description` meshes 
 ```bash
 python3 scripts/decimate.py <lekiwi_ros2>/lekiwi_description/meshes public/share/lekiwi_description/meshes
 ```
+
+## Deploy
+
+Cloudflare builds and deploys the `main` branch as a Worker with static assets
+(`wrangler.jsonc`): build command `npm run build`, deploy command `npx wrangler deploy`.
 
 ## References
 

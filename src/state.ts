@@ -29,14 +29,15 @@ export function toggleTracker(): (event: SetBoolEvent) => boolean | undefined {
   };
 }
 
-/** `?router=`, else the saved address, else the host that serves the page (`kiwi` when local). */
+/** `?router=`, else the saved address, else the host that serves the page (`kiwi` when local or published). */
 export function routerUrl(search: string, saved: string | null, host: string): string {
   const asked = new URLSearchParams(search).get('router') ?? saved;
   if (asked && /^wss?:\/\//.test(asked)) return asked;
   // A typed address: an IP or hostname, with or without a port.
   if (asked && /^[\w.-]+(:\d+)?$/.test(asked)) return `ws://${asked.includes(':') ? asked : `${asked}:7582`}`;
-  const local = host === '' || host === 'localhost' || host === '127.0.0.1';
-  return `ws://${local ? 'kiwi' : host}:7582`;
+  // A published copy does not run on a robot.
+  const away = ['', 'localhost', '127.0.0.1'].includes(host) || /\.(kamathrobotics\.com|workers\.dev)$/.test(host);
+  return `ws://${away ? 'kiwi' : host}:7582`;
 }
 
 /** True when the drive mode or the e-stop makes a control useless, by its element id. */
