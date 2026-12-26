@@ -1,0 +1,130 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <title>Kiwi</title>
+  <meta name="color-scheme" content="dark" />
+  <!-- Linked, not imported by the script: else each reload shows the page unstyled for a moment. -->
+  <link rel="stylesheet" href="/src/style.css" />
+  <link rel="icon" href="/assets/kamath_robotics_favicon.svg" />
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@500;700&family=JetBrains+Mono:wght@500&display=swap" />
+</head>
+<body>
+  <canvas id="scene"></canvas>
+
+  <header>
+    <strong class="brand"><span>kiwi</span></strong>
+    <span id="note" role="status">Connecting</span>
+    <select id="robots" hidden aria-label="Robot"></select>
+    <form id="router">
+      <input name="url" aria-label="Robot IP or hostname" placeholder="Robot IP / hostname" spellcheck="false" autocomplete="off" />
+      <button id="connect" data-link="wait">Connect</button>
+    </form>
+    <span data-needs="battery" inert id="batt" title="Robot battery"><i><u></u></i><span id="battery">–%</span></span>
+    <button id="controls" class="square" aria-haspopup="dialog" aria-label="Controls" title="Controls">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h9M17 6h3M15 4v4M4 12h3M11 12h9M9 10v4M4 18h11M19 18h1M17 16v4" /></svg>
+    </button>
+    <button id="full" aria-label="Fullscreen" title="Fullscreen">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5" /></svg>
+    </button>
+  </header>
+
+  <aside>
+    <details open>
+      <summary>View<span class="tools">
+        <button data-needs="view" inert id="follow" aria-pressed="true" aria-label="Follow the robot" title="Follow the robot"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="6.5"/><circle cx="12" cy="12" r="1.5"/><path d="M12 2v3.5M12 18.5V22M2 12h3.5M18.5 12H22"/></svg></button>
+        <button data-needs="view" inert id="projection" aria-pressed="false" aria-label="Top view" title="Top view"><b>2D</b></button>
+      </span></summary>
+      <div class="opts">
+        <label data-needs="lidar" inert><input type="checkbox" data-layer="LiDAR" checked /><span>LiDAR</span></label>
+        <label data-needs="tof" inert><input type="checkbox" data-layer="ToF" checked /><span>ToF</span></label>
+        <label data-needs="depth" inert><input type="checkbox" data-cloud="depth" checked disabled /><span>Depth</span></label>
+        <label data-needs="rgbd" inert><input type="checkbox" data-cloud="rgbd" disabled /><span>RGBD</span></label>
+        <label data-needs="map" inert><input type="checkbox" data-layer="Map" checked /><span>Map</span></label>
+        <label data-needs="costmap" inert><input type="checkbox" data-layer="Costmap" /><span>Costmaps</span></label>
+        <label data-needs="depthmap" inert><input type="checkbox" data-layer="Depth map" /><span>Depth map</span></label>
+        <label data-needs="ceilingmap" inert><input type="checkbox" data-layer="Ceiling map" /><span>Ceiling map</span></label>
+      </div>
+    </details>
+
+    <details open>
+      <summary>Navigate</summary>
+      <div class="tiles">
+        <button data-needs="nav" inert id="goal" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 21V4h11l-2.5 4L17 12H6"/></svg><span>Goal</span></button>
+        <button data-needs="send" inert id="send"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12l16-8-6 16-3-6z"/></svg><span>Send</span></button>
+        <button data-needs="nav" inert id="cancel"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg><span>Cancel</span></button>
+      </div>
+      <div class="tiles">
+        <button data-needs="waypoints" inert id="record"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg><span>Waypoint</span></button>
+        <button data-needs="waypoints" inert id="patrol" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="6" cy="18" r="2.5"/><circle cx="18" cy="6" r="2.5"/><path d="M8.500 18H15a3 3 0 0 0 0-6H9a3 3 0 0 1 0-6h6.500"/></svg><span>Follow all</span></button>
+        <button data-needs="waypoints" inert id="clear"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 7h14M9 7V4h6v3M7 7l1 13h8l1-13"/></svg><span>Clear</span></button>
+      </div>
+    </details>
+  </aside>
+
+  <div id="cards">
+    <details open id="pip">
+      <summary>Camera<span class="tools">
+        <button id="snap" disabled aria-label="Take a picture" title="Take a picture"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg></button>
+        <button id="rec" disabled aria-pressed="false" aria-label="Record video" title="Record video"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><circle class="dot" cx="12" cy="12" r="4"/></svg></button>
+        <button class="max" aria-pressed="false" aria-label="Make the card large" title="Make the card large"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 4h6v6M20 4l-7 7M10 20H4v-6M4 20l7-7"/></svg></button>
+      </span></summary>
+      <div class="shot"><canvas id="camera" data-needs="image" inert></canvas><b class="badge" id="recBadge" hidden></b><i id="flash"></i></div>
+    </details>
+    <details id="mapCard">
+      <summary>Map<span class="tools">
+        <button id="downloadMap" disabled aria-label="Download the map (zip)" title="Download the map (zip)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11M7 11l5 5 5-5M5 20h14"/></svg></button>
+        <button class="max" aria-pressed="false" aria-label="Make the card large" title="Make the card large"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 4h6v6M20 4l-7 7M10 20H4v-6M4 20l7-7"/></svg></button>
+      </span></summary>
+      <div class="shot" data-needs="map" inert><canvas id="map2d"></canvas><b class="badge" id="mapBadge">Mapping</b></div>
+      <div class="pair">
+        <button data-needs="amcl" inert id="pose" aria-pressed="false">Initial pose</button>
+        <button data-needs="savemap" inert id="saveMap">Save map</button>
+        <button data-needs="clearmap" inert id="clearMap">Clear map</button>
+      </div>
+    </details>
+  </div>
+
+  <button data-needs="estop" inert id="estop" class="estop" aria-label="Emergency stop" title="Emergency stop" aria-pressed="false">STOP</button>
+  <div id="hint" hidden></div>
+
+  <div id="row">
+    <div data-needs="nav" inert id="mode" role="group" aria-label="Drive mode">
+      <button data-mode="manual">Teleop</button>
+      <button data-mode="auto" id="navigate">Navigate</button>
+    </div>
+    <div data-needs="localize" inert id="mapMode" role="group" aria-label="Map mode">
+      <button data-map="mapping">Map</button>
+      <button data-map="localization">Localize</button>
+    </div>
+    <div id="vitals" aria-label="Power and health">
+      <span data-needs="monitor" inert>Monitor <b id="monitor">–</b></span>
+      <span data-needs="battery" inert>Battery <b id="volts">–</b></span>
+    </div>
+  </div>
+
+  <footer>
+    <div id="guide"><span id="keys"></span></div>
+    <div data-needs="odometry" inert id="motion" aria-label="Velocity"><span id="velocity">X – | Y –</span> m/s | ↻ <span id="turn">–</span> rad/s</div>
+    <span id="legend" hidden>0.3 m <i></i> 4 m</span>
+    <a class="logo" href="https://kamathrobotics.com" target="_blank" rel="noopener"><img src="/assets/kamath_robotics_logo_dark.svg" alt="Kamath Robotics" /></a>
+  </footer>
+
+  <dialog id="settings" data-tab="deck" aria-labelledby="settingsTitle">
+    <div class="bar">
+      <h2 id="settingsTitle">Controls</h2>
+      <button id="resetKeys">Reset keys</button>
+      <form method="dialog"><button>Done</button></form>
+    </div>
+    <div class="tabs">
+      <button data-tab="keys" aria-pressed="false">Keyboard</button>
+      <button data-tab="deck" aria-pressed="true">Steam Deck</button>
+    </div>
+    <section class="for-keys"><p id="bindNote"></p><div id="keyMap" class="map"></div></section>
+    <section class="for-deck"><p>Fixed: the robot's own button bindings.</p><div id="deckMap" class="map"></div></section>
+  </dialog>
+
+  <script type="module" src="/src/main.ts"></script>
+</body>
+</html>

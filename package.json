@@ -1,0 +1,42 @@
+{
+  "name": "kiwi_console",
+  "private": true,
+  "description": "A browser console for the Kiwi robot (lekiwi_ros2), built on zenoh-ros-web",
+  "license": "Apache-2.0",
+  "homepage": "https://kamathrobotics.com",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/kamathrobotics/kiwi_console.git"
+  },
+  "keywords": [
+    "ros2",
+    "robotics",
+    "zenoh",
+    "rmw-zenoh",
+    "teleoperation",
+    "nav2",
+    "lekiwi",
+    "mujoco",
+    "threejs",
+    "web-app"
+  ],
+  "type": "module",
+  "scripts": {
+    "dev": "vite --host 127.0.0.1",
+    "build": "tsc --noEmit && vite build",
+    "preview": "vite preview --host 127.0.0.1",
+    "test": "node --test test/*.test.ts",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@mujoco/mujoco": "^4.2.0",
+    "three": "^0.187.0",
+    "zenoh-ros-web": "github:Yadunund/zenoh-ros-web#f34517ecd923c0672492f999faa7eb8a12fee1ee"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.12",
+    "@types/three": "^0.187.0",
+    "typescript": "^6.0.3",
+    "vite": "^8.4.5"
+  }
+}
