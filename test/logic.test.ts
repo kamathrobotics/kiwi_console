@@ -12,7 +12,7 @@ import { actionFor, defaultKeys, loadKeys } from '../src/keys.ts';
 import { padCloud } from '../src/cloud.ts';
 import { pick, robotsIn } from '../src/ns.ts';
 import { features } from '../src/stack.ts';
-import { routerUrl, toggleTracker, type SetBoolEvent } from '../src/state.ts';
+import { routerUrl, validAddress, connectFailure, toggleTracker, type SetBoolEvent } from '../src/state.ts';
 
 test('the gamepad becomes Joy in the robot order, one sender at a time', () => {
   const pad = (down: number[] = [], axes = [0, 0, 0, 0]) => ({ axes, buttons: Array.from({ length: 17 }, (_, i) => ({ pressed: down.includes(i) })) });
@@ -72,6 +72,11 @@ test('router address: query, then saved, then page host', () => {
 test('a typed robot address becomes a router URL', () => {
   assert.equal(routerUrl('', '100.64.0.1', 'localhost'), 'ws://100.64.0.1:7582');
   assert.equal(routerUrl('', null, 'kiwi.kamathrobotics.com'), 'ws://kiwi:7582');
+  for (const bad of ['my robot', 'http://kiwi', 'ws://', 'a/b']) assert.equal(validAddress(bad), false, bad);
+  for (const good of ['kiwi', '10.0.0.2:7582', 'wss://kiwi.example']) assert.equal(validAddress(good), true, good);
+  assert.match(connectFailure('ws://kiwi:7582', true, 'x'), /"kiwi" is blocked/);
+  assert.match(connectFailure('ws://10.0.0.2:7582', true, 'timed out'), /timed out.*local network access/);
+  assert.doesNotMatch(connectFailure('ws://kiwi:7582', false, 'timed out'), /blocks|local network access/);
   assert.equal(routerUrl('', 'kiwi:9000', 'localhost'), 'ws://kiwi:9000');
   assert.equal(routerUrl('', 'ws://a:1', 'localhost'), 'ws://a:1');
 });

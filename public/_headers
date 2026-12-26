@@ -1,0 +1,17 @@
+# Vite puts a content hash in these names, so a browser can keep them.
+/assets/*
+  Cache-Control: public, max-age=31536000, immutable
+
+# The two logos have fixed names: check them on each visit.
+/assets/kamath_robotics_favicon.svg
+  ! Cache-Control
+  Cache-Control: public, max-age=0, must-revalidate
+
+/assets/kamath_robotics_logo_dark.svg
+  ! Cache-Control
+  Cache-Control: public, max-age=0, must-revalidate
+
+# Cloudflare compresses by content type, and STL is not on its list. font/ttf is: the loaders
+# read the bytes and ignore the type, and the compression is lossless.
+/share/lekiwi_description/meshes/*
+  Content-Type: font/ttf

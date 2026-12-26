@@ -29,15 +29,26 @@ export function toggleTracker(): (event: SetBoolEvent) => boolean | undefined {
   };
 }
 
+/** A ws:// or wss:// URL, or an IP or hostname with or without a port. */
+export const validAddress = (typed: string) => /^wss?:\/\/\S+$/.test(typed) || /^[\w.-]+(:\d+)?$/.test(typed);
+
 /** `?router=`, else the saved address, else the host that serves the page (`kiwi` when local or published). */
 export function routerUrl(search: string, saved: string | null, host: string): string {
   const asked = new URLSearchParams(search).get('router') ?? saved;
-  if (asked && /^wss?:\/\//.test(asked)) return asked;
-  // A typed address: an IP or hostname, with or without a port.
-  if (asked && /^[\w.-]+(:\d+)?$/.test(asked)) return `ws://${asked.includes(':') ? asked : `${asked}:7582`}`;
+  if (asked && validAddress(asked)) return asked.includes('://') ? asked : `ws://${asked.includes(':') ? asked : `${asked}:7582`}`;
   // A published copy does not run on a robot.
   const away = ['', 'localhost', '127.0.0.1'].includes(host) || /\.(kamathrobotics\.com|workers\.dev)$/.test(host);
   return `ws://${away ? 'kiwi' : host}:7582`;
+}
+
+/** What to tell the user when the robot at `url` did not connect. `secure`: the page came over https. */
+export function connectFailure(url: string, secure: boolean, reason: string): string {
+  const { protocol, hostname } = new URL(url);
+  // An https page may open ws:// only to an IP address, localhost or a .local name.
+  if (secure && protocol === 'ws:' && !/^([\d.]+|\[.*\]|localhost|.+\.local)$/.test(hostname)) {
+    return `"${hostname}" is blocked here. Use the robot's IP.`;
+  }
+  return `Can't reach ${hostname}: ${reason}.${secure ? ' Check local network access.' : ''}`;
 }
 
 /** True when the drive mode or the e-stop makes a control useless, by its element id. */

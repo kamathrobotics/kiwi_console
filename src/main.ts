@@ -7,7 +7,7 @@ import { Session } from 'zenoh-ros-web/zenoh';
 import { JoyGate } from './joy.ts';
 import { createSettings } from './settings.ts';
 import { keyName, type Action } from './keys.ts';
-import { routerUrl, blocked } from './state.ts';
+import { routerUrl, validAddress, blocked, connectFailure } from './state.ts';
 import { CLOUD_TOPIC, DEPTH_TOPIC } from './stack.ts';
 import { registerDisplays } from './displays.ts';
 import { startSim } from './sim/sim.ts';
@@ -37,6 +37,15 @@ export async function attempt(what: string, run: () => Promise<unknown>) {
   }
 }
 
+let noticed = 0;
+/** A notice under the header. It closes itself after 10 s. */
+function notify(text: string) {
+  $('alertText').textContent = text;
+  $('alert').hidden = false;
+  clearTimeout(noticed);
+  noticed = window.setTimeout(() => ($('alert').hidden = true), 10_000);
+}
+
 // Robot address form: saved for the next visit; `?router=` still wins.
 const form = $<HTMLFormElement>('router');
 const settings = createSettings();
@@ -54,8 +63,11 @@ form.addEventListener('submit', (event) => {
     location.reload();
     return;
   }
+  const typed = address.value.trim();
+  // Left in the field to correct. Empty goes back to the default.
+  if (typed && !validAddress(typed)) return notify('Invalid address.');
   sessionStorage.removeItem('offline');
-  localStorage.setItem('router', address.value.trim());
+  localStorage.setItem('router', typed);
   keepView();
   location.assign(location.pathname);
 });
@@ -706,6 +718,8 @@ $<HTMLSelectElement>('robots').addEventListener('change', (event) => {
   location.assign(location.pathname);
 });
 
+$('alertClose').addEventListener('click', () => ($('alert').hidden = true));
+
 async function start() {
   let robot: Robot;
   // Disconnected by hand: simulate, and leave the robot alone.
@@ -716,7 +730,12 @@ async function start() {
       try {
         robot = await connect(url, teleopTopic, joyTopic, () => undefined);
       } catch (error) {
-        log(`Cannot connect to Kiwi at ${url}:${error instanceof Error ? error.message : error}`, true);
+        const reason = error instanceof Error ? error.message : String(error);
+        log(`Cannot connect to Kiwi at ${url}: ${reason}`, true);
+        // Only for an address the user gave: a first visit to the published page is there for the simulation.
+        if (query.has('router') || localStorage.getItem('router')) {
+          notify(connectFailure(url, location.protocol === 'https:', reason));
+        }
         robot = await simulate();
         awaitRobot();
       }

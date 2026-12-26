@@ -158,6 +158,8 @@ summary + .tiles { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 #hint { position: fixed; bottom: 116px; left: 50%; translate: -50% 0; padding: 9px 16px; background: var(--accent); color: var(--on-accent); font-weight: 600; white-space: nowrap; pointer-events: none; }
 #guide { min-width: 0; font-size: 12px; color: var(--quiet); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 #motion { margin-left: auto; font: 500 12px var(--mono); white-space: pre; }
+#alert { position: fixed; z-index: 5; top: 72px; left: 50%; translate: -50% 0; width: max-content; max-width: min(560px, 92vw); display: flex; align-items: center; gap: 12px; padding: 8px 8px 8px 16px; background: var(--panel); border: 1px solid var(--bad); border-radius: 14px; box-shadow: 0 8px 24px #0004; font-weight: 600; }
+#alert button { flex: none; }
 #legend { display: flex; align-items: center; gap: 8px; padding-left: 18px; border-left: 1px solid var(--line); font: 500 11px var(--mono); color: var(--quiet); white-space: nowrap; }
 #legend i { width: 72px; height: 6px; border-radius: 3px; background: linear-gradient(90deg, #30123b, #4686fa, #1ae4b6, #a2fc3c, #faba39, #e4460a, #7a0403); }
 .logo { display: flex; flex: none; align-self: stretch; align-items: center; padding-left: 11px; border-left: 1px solid var(--line); }
