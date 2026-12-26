@@ -98,7 +98,12 @@ for (const button of document.querySelectorAll<HTMLButtonElement>('.max')) {
   });
 }
 
-$('full').addEventListener('click', () => void (document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen()));
+// Inside shell.html the full screen belongs to the outer page, so that it survives a reload.
+const screenDocument = () => (window.frameElement ? window.top! : window).document;
+$('full').addEventListener('click', () => {
+  const page = screenDocument();
+  void (page.fullscreenElement ? page.exitFullscreen() : page.documentElement.requestFullscreen());
+});
 
 /** Always five characters, so that a sign change does not shift the monospace line (as duck_deck does). */
 const speed = (n: number | undefined) => (n === undefined ? '–' : n.toFixed(2).replace('-0.00', '0.00')).padStart(5, '\u00a0');

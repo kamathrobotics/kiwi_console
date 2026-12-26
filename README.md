@@ -31,7 +31,8 @@ npm install
 npm run dev
 ```
 
-Open <http://localhost:5173>. The page connects to `ws://kiwi:7582`. While connected, a pill in the top bar shows the address. Tap it for **Disconnect**, which closes the link until you press
+Open <http://localhost:5173>. The page connects to `ws://kiwi:7582`. In an app window, open `/shell.html`: the full screen then stays when the page reloads.
+While connected, a pill in the top bar shows the address. Tap it for **Disconnect**, which closes the link until you press
 **Connect**. It does not cancel a Nav2 goal, and **E-STOP** is off while disconnected.
 
 The 3D view fills the screen. The **View** card has **Follow**, **Top view**, and these checkboxes: **LiDAR**, **ToF**, **Depth**, **RGBD**, **Map** and **Costmaps**. Waypoints and the target always show. **Connect**, **Disconnect** and a new stack keep your angle and zoom, seen from the robot; a refresh by hand opens the default view. While **Follow** is on, you can turn, pan and zoom the view. 1.5 s after you let go, the view glides back to the robot and follows it at your zoom and angle.
