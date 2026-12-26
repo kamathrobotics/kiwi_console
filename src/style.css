@@ -37,26 +37,43 @@ svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width:
 
 #scene { position: fixed; inset: 0; width: 100%; height: 100%; touch-action: none; }
 
-header, footer, details, #pip, #hint, #row > div {
+header, footer, details, #pip, #hint {
   background: var(--panel); border: 1px solid var(--line); border-radius: 14px; box-shadow: 0 8px 24px #0004;
 }
 header, footer { position: fixed; left: 12px; right: 12px; display: flex; align-items: center; gap: 8px; }
 header { top: 12px; height: 52px; padding: 0 8px 0 16px; }
-footer { bottom: 12px; height: 44px; gap: 18px; padding: 0 14px; }
+footer { bottom: 12px; height: 52px; gap: 18px; padding: 0 14px 0 5px; }
 
-header .brand { display: flex; align-items: center; gap: 9px; font: 700 24px/1 var(--head); letter-spacing: -.5px; }
-.brand span { color: var(--pink); text-shadow: 1px 1px var(--accent), -1px -1px #37bcd2; }
-#note { margin: 0 auto 0 12px; min-width: 0; display: flex; align-items: center; gap: 9px; padding-left: 14px; border-left: 1px solid var(--line); white-space: nowrap; overflow: hidden; font: 500 17px/24px var(--head); }
-#note::before { content: ''; flex: none; width: 9px; height: 9px; border-radius: 50%; background: var(--ok); box-shadow: 0 0 10px var(--ok); }
-body:has(#connect[data-link='wait']) #note::before { background: var(--warn); box-shadow: none; }
-body:has(#estop[aria-pressed='true']) #note { color: var(--bad); }
-body:has(#estop[aria-pressed='true']) #note::before { background: var(--bad); box-shadow: 0 0 10px var(--bad); }
+/* In the manner of the Kamath Robotics wordmark: a heavy name over a light, widely spaced second word. */
+header .brand { font: 500 13px/1 var(--head); text-transform: uppercase; letter-spacing: 3px; color: var(--quiet); white-space: nowrap; }
+.gap { margin-left: auto; }
+/* The stack: a button with a light, apart from the title by a divider. Grey off, amber on the way, green running. */
+#stack { display: flex; flex: none; align-items: center; gap: 8px; padding: 0 14px; }
+header .brand:has(+ #stack:not([hidden])) { height: 26px; margin-right: 6px; padding-right: 14px; border-right: 1px solid var(--line); }
+#stack:hover:not(:disabled) { border-color: var(--accent); }
+#stack::before { content: ''; width: 9px; height: 9px; border-radius: 50%; background: var(--quiet); }
+#stack:is([data-state='starting'], [data-state='stopping'])::before { background: var(--warn); animation: linking 1s infinite; }
+#stack:is([data-state='running'], [data-state='external']) { border-color: #35e07c66; }
+#stack:is([data-state='running'], [data-state='external'])::before { background: var(--ok); box-shadow: 0 0 10px var(--ok); }
+#stack[data-state='lost']::before { background: var(--bad); }
+#simTag { padding: 4px 9px; border: 1px solid var(--pink); border-radius: 8px; color: var(--pink); font: 700 11px var(--head); letter-spacing: 2px; text-transform: uppercase; }
+.brand span { font-size: 22px; font-weight: 700; letter-spacing: 1px; color: var(--ink); }
+/* A fixed width, so nothing moves when the number changes. The type is that of the speeds. */
+#status, #motion { display: flex; align-items: center; gap: 14px; flex: none; white-space: pre; }
+#status { margin-left: auto; font: 500 12px var(--mono); }
+#turn { font-weight: inherit; }
+/* A divider between the values, as between the title and the stack button. */
+#motion > span + span { display: flex; align-items: center; height: 26px; padding-left: 14px; border-left: 1px solid var(--line); }
 
-header button, header select, #router input { min-height: 36px; }
+header button, header select, #router input { height: 36px; min-height: 36px; }
 header select { padding: 0 8px; font: 500 12px var(--mono); color: var(--ink); background: #00000055; border: 1px solid var(--line); border-radius: 10px; }
 #router { display: flex; gap: 6px; min-width: 0; }
-#router input { width: calc(18ch + 28px); min-width: 0; padding: 0 12px; font: 500 12px var(--mono); background: #00000055; border: 1px solid var(--line); border-radius: 10px; user-select: text; }
-#connect { display: flex; align-items: center; justify-content: center; gap: 8px; width: 122px; background: var(--accent); color: var(--on-accent); }
+#router input { width: calc(15ch + 26px);  /* room for xxx.xxx.xxx.xxx */ min-width: 0; padding: 0 12px; font: 500 12px var(--mono); background: #00000055; border: 1px solid var(--line); border-radius: 10px; user-select: text; }
+#connect { display: flex; align-items: center; justify-content: center; gap: 8px; width: 122px; }
+#linkPill { display: none; align-items: center; gap: 8px; max-width: 24ch; padding: 0 12px; overflow: hidden; font: 500 12px var(--mono); white-space: nowrap; text-overflow: ellipsis; }
+#linkPill::before { content: ''; flex: none; width: 9px; height: 9px; border-radius: 50%; background: var(--ok); box-shadow: 0 0 10px var(--ok); }
+#router:has(#connect[data-link='on']):not(.open) > :is(input, #connect) { display: none; }
+#router:has(#connect[data-link='on']):not(.open) > #linkPill { display: flex; }
 #connect::before { content: ''; width: 12px; height: 12px; border-radius: 50%; background: var(--pink); border: 2px solid #101010; }
 #connect[data-link='wait']::before { background: var(--warn); animation: linking 1s infinite; }
 #connect[data-link='on']::before { background: var(--ok); }
@@ -68,18 +85,25 @@ header select { padding: 0 8px; font: 500 12px var(--mono); color: var(--ink); b
 #batt i::after { content: ''; position: absolute; right: -4px; top: 3px; width: 2px; height: 6px; background: currentColor; }
 #batt u { display: block; height: 100%; background: currentColor; }
 #batt i.charging::before {
-  content: ''; position: absolute; left: 7px; top: -4px; width: 12px; height: 19px; background: var(--accent);
+  content: ''; position: absolute; left: 7px; top: -4px; width: 12px; height: 19px; background: var(--ok);
   clip-path: polygon(62% 0, 0 58%, 42% 58%, 30% 100%, 100% 40%, 56% 40%);
 }
 #batt i.charging u { opacity: 0.45; }
-#battery { min-width: 4ch; }
+#battery { min-width: 3ch; }
+/* A fixed width, so nothing moves when the number changes. */
+#volts:not(:empty) { min-width: 6ch; }
+#battery:not([hidden]) + #volts:not(:empty) { margin-left: -2px; }
+#battery:not([hidden]) + #volts:not(:empty)::before { content: '·'; margin-right: 4px; }
+#batt [hidden] { display: none; }
 #batt.warn { color: var(--warn); }
 #batt.bad { background: #e0203a; color: #fff; }
 
 /* Columns: controls on the left, what the robot sees on the right. */
-aside, #cards { position: fixed; top: 74px; bottom: 112px; overflow: auto; scrollbar-width: thin; pointer-events: none; }
-aside { left: 12px; width: 252px; }
-#cards { right: 12px; width: clamp(252px, 27vw, 340px); }
+/* One column on a narrow screen. Elsewhere the wrapper takes no part in the layout. */
+#panels { display: contents; }
+aside, #cards { position: fixed; top: 74px; bottom: 74px; overflow: auto; scrollbar-width: thin; pointer-events: none; }
+aside { left: 12px; width: 244px; }
+#cards { right: 12px; bottom: 154px; width: clamp(244px, 28vw, 360px); }
 details { margin-bottom: 8px; padding: 10px; pointer-events: auto; }
 summary { display: flex; align-items: center; gap: 8px; min-height: 30px; list-style: none; cursor: pointer; font: 700 15px var(--head); }
 summary::-webkit-details-marker { display: none; }
@@ -105,9 +129,9 @@ summary + .tiles { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 #pip { padding: 10px; }
 #pip canvas { display: block; width: 100%; aspect-ratio: 16 / 9; border-radius: 8px; background: #000; }
 #cards:has(.big) { z-index: 5; }
-#cards details.big { position: fixed; left: 12px; right: 12px; top: 74px; bottom: 66px; display: flex; flex-direction: column; margin: 0; }
-#pip.big canvas { height: calc(100dvh - 200px); aspect-ratio: auto; object-fit: contain; }
-#mapCard.big canvas { height: calc(100dvh - 320px); aspect-ratio: auto; }
+#cards details.big { position: fixed; left: 12px; right: 12px; top: 74px; bottom: 74px; display: flex; flex-direction: column; margin: 0; }
+#pip.big canvas { height: calc(100dvh - 208px); aspect-ratio: auto; object-fit: contain; }
+#mapCard.big canvas { height: calc(100dvh - 328px); aspect-ratio: auto; }
 .shot { position: relative; }
 #mapCard .shot { margin-bottom: 8px; }
 #rec .dot { fill: var(--bad); stroke: none; }
@@ -130,11 +154,11 @@ summary + .tiles { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 #pose { grid-column: 1 / -1; }
 #pose[aria-pressed='true'] { background: #ff7a2f26; color: var(--accent); }
 
-/* Above the footer: drive mode on the left, status on the right. */
-#row { position: fixed; left: 12px; right: 96px; bottom: 64px; display: flex; align-items: center; justify-content: space-between; gap: 8px; pointer-events: none; }
-#row > div { display: flex; gap: 4px; padding: 4px; pointer-events: auto; }
+/* In the footer, on the left: the drive and map modes. */
+#row { display: flex; flex: none; align-items: center; gap: 5px; }
+#row > div { display: flex; gap: 2px; padding: 2px; background: var(--raised); border-radius: 10px; }
 #mode, #mapMode { width: 200px; }
-#mode button, #mapMode button { flex: 1; min-height: 34px; background: none; color: var(--quiet); }
+#mode button, #mapMode button { flex: 1; height: 36px; min-height: 36px; background: none; color: var(--quiet); }
 #mode button[aria-pressed='true'], #mapMode button[aria-pressed='true'] { background: var(--accent); color: var(--on-accent); }
 #vitals { margin-left: auto; font: 500 12px var(--mono); white-space: nowrap; }
 #vitals span { display: flex; align-items: center; gap: 7px; height: 32px; padding: 0 10px; color: var(--quiet); }
@@ -148,20 +172,16 @@ summary + .tiles { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 #vitals span:has(b.bad)::before { background: var(--bad); }
 
 .estop {
-  position: fixed; z-index: 10; right: 12px; bottom: 66px; width: 72px; height: 72px; padding: 0; border-radius: 50%;
+  position: fixed; z-index: 10; right: 12px; bottom: 74px; width: 72px; height: 72px; padding: 0; border-radius: 50%;
   font: 700 14px var(--head); letter-spacing: 1px; color: #fff; background: #e5203c; border: 3px solid #fff;
   box-shadow: 0 0 0 3px #e5203c, 0 8px 22px #e5203c66;
 }
 .estop:hover { border-color: #fff; background: #ff2f4c; }
 .estop[aria-pressed='true'] { background: #fff; color: #e5203c; box-shadow: 0 0 0 3px #e5203c, 0 0 28px 6px #e5203c; }
 
-#hint { position: fixed; bottom: 116px; left: 50%; translate: -50% 0; padding: 9px 16px; background: var(--accent); color: var(--on-accent); font-weight: 600; white-space: nowrap; pointer-events: none; }
-#guide { min-width: 0; font-size: 12px; color: var(--quiet); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-#motion { margin-left: auto; font: 500 12px var(--mono); white-space: pre; }
+#hint { position: fixed; bottom: 74px; left: 50%; translate: -50% 0; padding: 9px 16px; background: var(--accent); color: var(--on-accent); font-weight: 600; white-space: nowrap; pointer-events: none; }
 #alert { position: fixed; z-index: 5; top: 72px; left: 50%; translate: -50% 0; width: max-content; max-width: min(560px, 92vw); display: flex; align-items: center; gap: 12px; padding: 8px 8px 8px 16px; background: var(--panel); border: 1px solid var(--bad); border-radius: 14px; box-shadow: 0 8px 24px #0004; font-weight: 600; }
 #alert button { flex: none; }
-#legend { display: flex; align-items: center; gap: 8px; padding-left: 18px; border-left: 1px solid var(--line); font: 500 11px var(--mono); color: var(--quiet); white-space: nowrap; }
-#legend i { width: 72px; height: 6px; border-radius: 3px; background: linear-gradient(90deg, #30123b, #4686fa, #1ae4b6, #a2fc3c, #faba39, #e4460a, #7a0403); }
 .logo { display: flex; flex: none; align-self: stretch; align-items: center; padding-left: 11px; border-left: 1px solid var(--line); }
 .logo img { width: 128px; height: 32px; margin: -5px -21px -5px -22px; }
 
@@ -195,32 +215,65 @@ summary + .tiles { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 [data-absent] { display: none !important; }
 .tiles + .tiles { margin-top: 4px; }
 aside details:not(:has([data-needs]:not([data-absent]))), #pip:has(#camera[data-absent]), #mapCard:has(.shot[data-absent]), .pair:not(:has(button:not([data-absent]))) { display: none; }
-#vitals:not(:has(> span:not([inert]))) { display: none; }
+#vitals:not(:has(> span:not([inert], [hidden]))) { display: none; }
 
-@media (pointer: coarse) { #mode button, #mapMode button, .opts label { min-height: 38px; } .tools button { height: 34px; width: 38px; } }
+@media (pointer: coarse) { .opts label { min-height: 38px; } .tools button { height: 34px; width: 38px; } }
+/* Narrower screens: each bar stays one row, and the least important things leave first. */
 @media (max-width: 1100px) {
-  header .brand { font-size: 21px; }
-  #note { font-size: 15px; margin-left: 4px; padding-left: 10px; }
-  #router input { width: 18ch; }
-  #legend { display: none; }
+  header .brand { font-size: 11px; letter-spacing: 2px; }
+  .brand span { font-size: 19px; }
+  footer, #status, #motion { gap: 10px; }
+  #motion > span + span { padding-left: 10px; }
+  #mode, #mapMode { width: auto; }
+  #mode button, #mapMode button { padding: 0 9px; }
 }
-@media (max-width: 760px) {
-  #router, #motion, #guide, #row > #vitals, .logo, footer { display: none; }
-  header .brand { font-size: 19px; }
-  #note { font-size: 13px; }
-  #row { bottom: 12px; }
-  .estop { bottom: 12px; }
-  aside, #cards { bottom: 116px; }
-  #row { flex-wrap: wrap; }
-  #mode, #mapMode { width: 100%; }
+@media (max-width: 900px) {
+  header .brand { font-size: 0; }
+  #motion, #row > #vitals { display: none; }
   aside { width: 188px; }
-  #cards { width: 148px; }
+  #cards { width: clamp(180px, 32vw, 252px); }
   .opts, .pair { grid-template-columns: 1fr 1fr; }
   #pip summary { flex-wrap: wrap; }
   #pip .tools { width: 100%; justify-content: flex-end; }
 }
+/* The address shows only while there is no link. */
+@media (max-width: 760px) {
+  header:has(#router.open) :is(#stack, #batt) { display: none; }
+  #router.open { flex: 1; }
+  #router:has(#connect:not([data-link='on'])) { flex: 1; }
+  #router input { flex: 1; width: 0; }
+}
+/* A phone: one column of panels beside STOP, the modes across the bottom. */
+@media (max-width: 560px) {
+  header { left: 8px; right: 8px; gap: 5px; padding: 0 6px 0 10px; }
+  header .brand:has(+ #stack:not([hidden])) { margin-right: 0; padding-right: 8px; }
+  #stack { padding: 0 10px; white-space: nowrap; }
+  #connect { display: flex; flex: none; align-items: center; justify-content: center; gap: 0; width: 36px; padding: 0; font-size: 0; }
+  #batt { padding: 0 8px; }
+  #linkPill { justify-content: center; flex: none; gap: 0; width: 36px; max-width: none; padding: 0; font-size: 0; }
+  #router:not(.open):has(#connect[data-link='on']) { flex: none; }
+  #router.open #connect { width: auto; padding: 0 10px; gap: 6px; font-size: 13px; }
+  #simTag { padding: 4px 6px; letter-spacing: 0; font-size: 0; }
+  #simTag::after { content: "Sim"; font-size: 11px; }
+  #battery, #volts { display: none; }
+  #status, .logo { display: none; }
+  footer { left: 8px; right: 8px; height: auto; padding: 0; background: none; border: 0; box-shadow: none; }
+  #row { flex: 1; min-width: 0; }
+  #row > div { flex: 1; min-width: 0; background: var(--panel); border: 1px solid var(--line); }
+  #mode button, #mapMode button { min-width: 0; padding: 0; font-size: 12px; }
+  .estop { right: 8px; bottom: 68px; }
+  #panels { display: flex; flex-direction: column; gap: 8px; position: fixed; top: 68px; bottom: 60px; padding-block: 8px; mask: linear-gradient(#0000, #000 12px, #000 calc(100% - 12px), #0000); left: 8px; width: min(252px, 100% - 96px); overflow: auto; overscroll-behavior: contain; scrollbar-width: thin; pointer-events: none; }
+  #panels > aside, #panels > #cards { position: static; flex: none; width: auto; overflow: visible; }
+  #panels:has(.big) { z-index: 5; mask: none; }
+  #pip summary { flex-wrap: nowrap; }
+  #pip .tools { width: auto; }
+  #cards details.big { left: 8px; right: 8px; }
+  #hint { width: max-content; max-width: calc(100% - 16px); white-space: normal; text-align: center; }
+}
+@media (max-width: 400px) { header .brand { display: none; } }
+@media (max-width: 340px) { #full { display: none; } }
 @media (prefers-reduced-motion: reduce) {
   * { transition: none !important; }
   #flash.on { animation: none; }
-  #connect::before, .badge::before { animation: none !important; }
+  #connect::before, #stack::before, .badge::before { animation: none !important; }
 }

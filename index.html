@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-  <title>Kiwi</title>
+  <title>Kiwi Console</title>
   <meta name="color-scheme" content="dark" />
   <!-- Linked, not imported by the script: else each reload shows the page unstyled for a moment. -->
   <link rel="stylesheet" href="/src/style.css" />
@@ -14,15 +14,17 @@
   <canvas id="scene"></canvas>
 
   <header>
-    <strong class="brand"><span>kiwi</span></strong>
-    <span id="note" role="status">Connecting</span>
+    <strong class="brand"><span>Kiwi</span> Console</strong>
+    <button id="stack" data-state="stopped" hidden>Start stack</button>
     <select id="robots" hidden aria-label="Robot"></select>
+    <span class="gap"></span>
+    <span id="simTag" hidden>Simulation</span>
     <form id="router">
+      <button type="button" id="linkPill" title="Connection"></button>
       <input name="url" aria-label="Robot IP or hostname" placeholder="Robot IP / hostname" spellcheck="false" autocomplete="off" />
-      <button id="connect" data-link="wait">Connect</button>
+      <button id="connect" data-link="wait">Connecting</button>
     </form>
-    <button id="stack" hidden>Start stack</button>
-    <span data-needs="battery" inert id="batt" title="Robot battery"><i><u></u></i><span id="battery">–%</span></span>
+    <span data-needs="battery" inert hidden id="batt" title="Robot battery"><i><u></u></i><span id="battery"></span><span id="volts"></span></span>
     <button id="controls" class="square" aria-haspopup="dialog" aria-label="Controls" title="Controls">
       <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h9M17 6h3M15 4v4M4 12h3M11 12h9M9 10v4M4 18h11M19 18h1M17 16v4" /></svg>
     </button>
@@ -33,6 +35,7 @@
 
   <div id="alert" role="alert" hidden><span id="alertText"></span><button id="alertClose" class="square" aria-label="Dismiss" title="Dismiss">✕</button></div>
 
+  <div id="panels">
   <aside>
     <details open>
       <summary>View<span class="tools">
@@ -88,29 +91,28 @@
       </div>
     </details>
   </div>
+  </div>
 
   <button data-needs="estop" inert id="estop" class="estop" aria-label="Emergency stop" title="Emergency stop" aria-pressed="false">STOP</button>
   <div id="hint" hidden></div>
 
-  <div id="row">
-    <div data-needs="nav" inert id="mode" role="group" aria-label="Drive mode">
-      <button data-mode="manual">Teleop</button>
-      <button data-mode="auto" id="navigate">Navigate</button>
-    </div>
-    <div data-needs="localize" inert id="mapMode" role="group" aria-label="Map mode">
-      <button data-map="mapping">Map</button>
-      <button data-map="localization">Localize</button>
-    </div>
-    <div id="vitals" aria-label="Power and health">
-      <span data-needs="monitor" inert>Monitor <b id="monitor">–</b></span>
-      <span data-needs="battery" inert>Battery <b id="volts">–</b></span>
-    </div>
-  </div>
-
   <footer>
-    <div id="guide"><span id="keys"></span></div>
-    <div data-needs="odometry" inert id="motion" aria-label="Velocity"><span id="velocity">X – | Y –</span> m/s | ↻ <span id="turn">–</span> rad/s</div>
-    <span id="legend" hidden>0.3 m <i></i> 4 m</span>
+    <div id="row">
+      <div data-needs="nav" inert id="mode" role="group" aria-label="Drive mode">
+        <button data-mode="manual">Teleop</button>
+        <button data-mode="auto" id="navigate">Navigate</button>
+      </div>
+      <div data-needs="localize" inert id="mapMode" role="group" aria-label="Map mode">
+        <button data-map="mapping">Map</button>
+        <button data-map="localization">Localize</button>
+      </div>
+      <div id="vitals" aria-label="Power and health">
+        <span data-needs="monitor" inert>Monitor <b id="monitor">–</b></span>
+      </div>
+    </div>
+    <div id="status">
+      <div data-needs="odometry" inert hidden id="motion" aria-label="Velocity"><span id="vx"></span><span id="vy"></span><span>↻ <b id="turn"></b> rad/s</span></div>
+    </div>
     <a class="logo" href="https://kamathrobotics.com" target="_blank" rel="noopener"><img src="/assets/kamath_robotics_logo_dark.svg" alt="Kamath Robotics" /></a>
   </footer>
 

@@ -53,7 +53,7 @@ export function connectFailure(url: string, secure: boolean, reason: string): st
 
 /** One launch of ros2_launch_manager: its state, the choices of its options and the chosen ones. */
 export interface Entry { name: string; state: 'stopped' | 'starting' | 'running' | 'stopping' | 'external'; problem: string; stoppable: boolean; choices: Record<string, string[]>; running: Record<string, string> }
-export interface Guard { name: string; level: 'ok' | 'warn' | 'block' | 'unknown'; value: number | null; onUnknown: string }
+export interface Guard { name: string; level: 'ok' | 'warn' | 'block' | 'unknown'; value: number | null; onUnknown: string; data: Record<string, string> }
 export interface Manager { entries: Entry[]; guards: Guard[] }
 interface Status { name: string; message: string; hardware_id: string; values: { key: string; value: string }[] }
 
@@ -64,7 +64,8 @@ export function readManager(statuses: Status[]): Manager {
     const get = (key: string) => status.values.find((v) => v.key === key)?.value ?? '';
     if (status.hardware_id === 'guard') {
       const value = get('value') === '' ? null : Number(get('value'));
-      manager.guards.push({ name: status.name, level: status.message as Guard['level'], value, onUnknown: get('on_unknown') });
+      const data = Object.fromEntries(status.values.filter((v) => v.key.startsWith('data:')).map((v) => [v.key.slice(5), v.value]));
+      manager.guards.push({ name: status.name, level: status.message as Guard['level'], value, onUnknown: get('on_unknown'), data });
       continue;
     }
     const entry: Entry = { name: status.name, state: get('state') as Entry['state'], problem: '', stoppable: false, choices: {}, running: {} };
@@ -111,3 +112,16 @@ export function blocked(id: string, { auto, estop, patrol }: { auto?: boolean; e
   // These give Nav2 the wheels. A running patrol can always be stopped.
   return !!estop && (id === 'goal' || id === 'navigate' || (id === 'patrol' && !patrol));
 }
+
+/** The first value that is a real number: a monitor that cannot read sends nothing, or NaN. */
+export const reading = (...values: (number | null | undefined)[]): number | undefined => values.find((v): v is number => Number.isFinite(v));
+
+/** The map state in words. The robot says "localizing" both at first and after "lost": the second is a new try. */
+export function mapLabel(state: 'mapping' | 'switching' | 'localized' | 'localizing' | 'lost', wasLost: boolean): string {
+  if (state === 'localizing' && wasLost) return 'Relocalizing';
+  return { mapping: 'Mapping', switching: 'Switching', localized: 'Localized', localizing: 'Localizing', lost: 'Lost' }[state];
+}
+
+/** A slow average for a reading that jumps, taken 5 times a second: about 10 s to follow. A large step shows at once. */
+export const steady = (shown: number | undefined, next: number | undefined): number | undefined =>
+  shown === undefined || next === undefined || Math.abs(next - shown) > 1 ? next : shown + (next - shown) * 0.02;

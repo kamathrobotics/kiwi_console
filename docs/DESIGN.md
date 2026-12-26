@@ -15,7 +15,10 @@ Red is for the e-stop and faults.
 │   map status, Save map, Switch mode, Clear map        speed                      │
 └ Teleop | Navigate ─────────────────────────────────── monitor · volts · logo ────┘
 ```
-The page shows only what the running stack offers.
+The page shows only what the running stack offers. A reading that does not exist is not shown, not even as a dash.
+The Kamath Robotics logo stays at the bottom right. Key bindings are only in the **Controls** dialog, which opens
+on the list for the controls in hand. The title is KIWI in the accent orange, CONSOLE light and widely spaced.
+The speeds are one line in the bottom bar, right aligned, left of the logo. The battery percentage and voltage share one box in the top bar. Orange marks only what is selected. While linked, the address and Disconnect wait behind a pill that shows the address. The mode buttons show the drive and map modes. A tag beside Connect marks the simulation. On narrower screens each bar stays one row and the least important items leave first; on a phone the cards form one scrolling column, the connection pill and Connect are lights.
 
 ## Controls
 The Steam Deck mapping is the robot's own `base_teleop.yaml`. The page publishes `sensor_msgs/Joy`; it does not

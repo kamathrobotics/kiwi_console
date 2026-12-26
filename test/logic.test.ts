@@ -1,3 +1,5 @@
+import { steady } from '../src/state.ts';
+import { mapLabel, reading } from '../src/state.ts';
 import { fromRobot, toRobot } from '../src/view.ts';
 import { blocked } from '../src/state.ts';
 import { mapFiles } from '../src/mapcard.ts';
@@ -183,7 +185,7 @@ test('the launch manager report gives entries, choices and guard warnings', () =
 });
 
 test('a guard blocks, is unknown or says nothing', () => {
-  const guard = (level: 'ok' | 'block' | 'unknown', onUnknown = 'warn') => ({ name: 'battery', level, value: 0.05, onUnknown });
+  const guard = (level: 'ok' | 'block' | 'unknown', onUnknown = 'warn') => ({ name: 'battery', level, value: 0.05, onUnknown, data: {} });
   assert.deepEqual(guardReport([guard('block')]), { level: 2, text: 'Battery critical: 5%.' });
   assert.deepEqual(guardReport([guard('unknown')]), { level: 1, text: 'Battery unknown.' });
   assert.deepEqual(guardReport([guard('unknown', 'ignore')]), { level: 0, text: '' });
@@ -194,4 +196,33 @@ test('a stack started outside the manager says whether it can be stopped', () =>
   const entry = (values: [string, string][]) => readManager([{ name: 'mapping', hardware_id: 'entry', message: 'external', values: values.map(([key, value]) => ({ key, value })) }]).entries[0];
   assert.equal(entry([['state', 'external'], ['stoppable', 'true']]).stoppable, true);
   assert.equal(entry([['state', 'external']]).stoppable, false);
+});
+
+test('with the stack off, the launch manager says which namespace the robot has', () => {
+  assert.deepEqual(robotsIn(['/robot1/launch_manager/stop']), ['robot1']);
+  assert.deepEqual(robotsIn(['/launch_manager/stop', '/robot1/emergency_stop']), ['robot1']);
+});
+
+test('a guard carries the extra fields the launch manager reports', () => {
+  const [guard] = readManager([{ name: 'battery', hardware_id: 'guard', message: 'ok',
+    values: [{ key: 'value', value: '0.6' }, { key: 'data:power_supply_status', value: '1' }] }]).guards;
+  assert.deepEqual(guard!.data, { power_supply_status: '1' });
+});
+
+test('a battery that cannot be read gives no value', () => {
+  assert.equal(reading(undefined, null, NaN), undefined);
+  assert.equal(reading(NaN, 0), 0);
+});
+
+test('localizing after lost is relocalizing', () => {
+  assert.equal(mapLabel('localizing', false), 'Localizing');
+  assert.equal(mapLabel('localizing', true), 'Relocalizing');
+  assert.equal(mapLabel('lost', true), 'Lost');
+});
+
+test('a jumping reading moves slowly, a large step at once', () => {
+  assert.equal(steady(undefined, 11.3), 11.3);
+  assert.ok(Math.abs(steady(11.3, 11.1)! - 11.296) < 1e-9);
+  assert.equal(steady(11.3, 12.6), 12.6);
+  assert.equal(steady(11.3, undefined), undefined);
 });

@@ -6,9 +6,9 @@ import { connect, type Robot } from './robot.ts';
 import { Session } from 'zenoh-ros-web/zenoh';
 import { JoyGate } from './joy.ts';
 import { createSettings } from './settings.ts';
-import { keyName, type Action } from './keys.ts';
+import { type Action } from './keys.ts';
 import type { Manager } from './state.ts';
-import { routerUrl, validAddress, blocked, connectFailure, activeEntry, guardReport } from './state.ts';
+import { routerUrl, validAddress, blocked, connectFailure, activeEntry, guardReport, reading, steady } from './state.ts';
 import { CLOUD_TOPIC, DEPTH_TOPIC } from './stack.ts';
 import { registerDisplays } from './displays.ts';
 import { startSim } from './sim/sim.ts';
@@ -55,6 +55,14 @@ address.value = new URL(url).port === '7582' ? new URL(url).hostname : url;
 const shown = address.value;
 // Connected, and the address is the one in use: the button disconnects.
 const leaving = () => $('connect').dataset.link === 'on' && address.value.trim() === shown;
+// Connected, the address and Disconnect wait behind the pill until it is tapped.
+$('linkPill').addEventListener('click', () => {
+  form.classList.add('open');
+  address.focus();
+});
+const fold = () => form.classList.remove('open');
+document.addEventListener('pointerdown', (event) => { if (!form.contains(event.target as Node)) fold(); });
+form.addEventListener('keydown', (event) => { if (event.key === 'Escape') fold(); });
 form.addEventListener('submit', (event) => {
   event.preventDefault();
   if (leaving()) {
@@ -95,6 +103,8 @@ $('full').addEventListener('click', () => void (document.fullscreenElement ? doc
 /** Always five characters, so that a sign change does not shift the monospace line (as duck_deck does). */
 const speed = (n: number | undefined) => (n === undefined ? '–' : n.toFixed(2).replace('-0.00', '0.00')).padStart(5, '\u00a0');
 
+/** The voltage on screen. It moves slowly, as the raw value jumps with the load. */
+let shownVolts: number | undefined;
 function showTelemetry(robot: Robot) {
   const manager = stackNow(robot);
   const off = !!manager && !activeEntry(manager);
@@ -109,17 +119,29 @@ function showTelemetry(robot: Robot) {
   const { battery, velocity, monitor, toggles } = robot.telemetry;
   const online = robot.session.isOpen;
   $('connect').dataset.link = sim ? 'off' : online ? 'on' : 'wait';
-  $('connect').textContent = leaving() ? 'Disconnect' : 'Connect';
+  // 'wait' covers the first connection and a lost one that the session tries again.
+  const waiting = $('connect').dataset.link === 'wait' && address.value.trim() === shown;
+  $('connect').textContent = leaving() ? 'Disconnect' : waiting ? 'Connecting' : 'Connect';
+  $('linkPill').textContent = shown;
 
   // With the stack off, the manager still reads the battery.
-  const cell = manager?.guards.find((g) => g.name === 'battery')?.value;
-  fromManager = !battery && cell != null;
-  const level = battery?.percentage ?? cell;
-  const percent = level == null ? undefined : Math.round(level * 100);
-  const charging = robot.telemetry.plugged === true || battery?.charging === true;
+  const guard = manager?.guards.find((g) => g.name === 'battery');
+  const cell = guard?.value;
+  fromManager = reading(battery?.percentage) === undefined && reading(cell) !== undefined;
+  const level = reading(battery?.percentage, cell);
+  const percent = level === undefined ? undefined : Math.round(level * 100);
+  // BatteryState.power_supply_status: 1 is charging, 4 is full.
+  const charging = robot.telemetry.plugged === true || battery?.charging === true
+    || (fromManager && ['1', '4'].includes(guard?.data.power_supply_status ?? ''));
+  const measured = reading(battery?.voltage, fromManager && guard?.data.voltage ? Number(guard.data.voltage) : undefined);
+  const volts = (shownVolts = steady(shownVolts, measured));
   if (!online) offered = new Set();
   driving = { auto: toggles.twist_switch, estop: toggles.emergency_stop, patrol: toggles.waypoint_follow };
   grey();
+  // No reading, no symbol.
+  $('batt').hidden = percent === undefined && volts === undefined;
+  $('batt').querySelector('i')!.hidden = percent === undefined;
+  $('battery').hidden = percent === undefined;
   if (percent !== undefined) {
     $('battery').textContent = `${percent}%`;
     $('batt').querySelector('i')!.classList.toggle('charging', charging);
@@ -128,18 +150,18 @@ function showTelemetry(robot: Robot) {
     $('batt').classList.toggle('warn', percent >= 15 && percent < 30);
     $('batt').querySelector('u')!.style.width = `${percent}%`;
   }
-  $('volts').textContent = battery ? `${battery.voltage.toFixed(1)} V` : '–';
-  $('velocity').textContent = `X ${speed(velocity?.x)} | Y ${speed(velocity?.y)}`;
+  $('volts').textContent = volts === undefined ? '' : `${volts.toFixed(1)} V`;
+  $('vx').textContent = `X ${speed(velocity?.x)} m/s`;
+  $('vy').textContent = `Y ${speed(velocity?.y)} m/s`;
   $('turn').textContent = speed(velocity?.wz);
+  // No reading, no value: the speeds and the monitor show only once there is something to say.
+  $('motion').hidden = !velocity;
+  $('monitor').parentElement!.hidden = monitor === undefined;
   $('monitor').textContent = monitor === undefined ? '–' : (['clear', 'STOP', 'slow', 'approach', 'limit'][monitor] ?? '?');
   $('monitor').className = monitor === undefined ? 'none' : monitor === 1 ? 'bad' : monitor ? 'warn' : '';
 
-  showKeys();
   showStack(robot);
-  // No mode yet: a robot without a stack has nothing to say.
-  const mode = toggles.twist_switch === undefined ? (offered.size ? 'Mode unknown' : 'Waiting for the stack') : toggles.twist_switch ? 'Navigate' : 'Teleop';
-  const state = toggles.emergency_stop ? 'E-stopped' : mode;
-  $('note').textContent = online ? `${sim ? 'Simulation' : 'Robot'} · ${off ? 'Stack off' : state}` : 'No link to Kiwi';
+  $('simTag').hidden = !sim;
   for (const button of $('mode').querySelectorAll('button')) {
     const auto = toggles.twist_switch;
     button.ariaPressed = String(auto !== undefined && (button.dataset.mode === 'auto') === auto);
@@ -221,11 +243,20 @@ let warned = 0;
 const problems = new Map<string, string>();
 function showStack(robot: Robot) {
   const manager = stackNow(robot);
-  const button = $('stack');
-  button.hidden = !manager;
-  if (!manager) return;
+  const button = $<HTMLButtonElement>('stack');
+  if (!manager) {
+    // A robot with no manager never gets the button. A manager that goes silent leaves it in place, off, to say why.
+    const lost = !sim && robot.session.isOpen && !!robot.telemetry.stack;
+    button.hidden = !lost;
+    button.disabled = true;
+    button.dataset.state = 'lost';
+    if (lost) button.title = 'The launch manager does not answer';
+    return;
+  }
+  button.hidden = false;
   const active = activeEntry(manager);
   const state = active?.state ?? 'stopped';
+  button.dataset.state = state;  // the light beside the label
   button.textContent = state === 'stopped' ? 'Start stack' : state === 'stopping' ? 'Stopping…' : 'Stop stack';
   button.disabled = state === 'stopping' || (state === 'external' && !active?.stoppable);
   button.title = state === 'external' ? `Started outside the console${active?.stoppable ? '' : ': stop it there'}` : [active?.name, ...Object.values(active?.running ?? {})].filter(Boolean).join(' · ');
@@ -264,13 +295,6 @@ function startStackButton(robot: Robot) {
   })());
 }
 
-/** The guide's first line: the keys as they are bound now. */
-function showKeys() {
-  const keys = settings.keys();
-  const name = (...ids: Action[]) => ids.map((id) => keyName(keys[id])).join('');
-  $('keys').textContent = `${name('forward', 'left', 'back', 'right')} drive · ${name('turnLeft', 'turnRight')} turn · ${name('estop')} e-stop · ${name('mode')} drive mode${absent($('mapMode')) ? '' : ` · ${name('localize')} map mode`}`;
-}
-
 /** True when the running stack has no use for this element. */
 const absent = (el: Element) => el.closest('[inert]') !== null;
 
@@ -305,7 +329,7 @@ const COSTMAP = { scheme: 'costmap', alpha: 0.3 };
 // Once for the page: the canvas outlives a reconnect.
 twoFinger($('scene'));
 
-/** The distance colour scale, shown by the legend in the 3D panel. */
+/** The distance colour scale of the ToF and depth points. */
 const BY_DISTANCE = { colorBy: 'axis', axis: 'z', min: 0.3, max: 4, colormap: 'turbo' };
 
 // The library asks for latched markers; Kiwi publishes the target volatile, and the two never match.
@@ -367,17 +391,11 @@ function addLayers(viewer: CreatedViewer) {
     const set = toggled(viewer, layers()[box.dataset.layer!]!, () => box.checked && !absent(box));
     const update = () => {
       set();
-      showLegend();
     };
     box.addEventListener('change', update);
     document.addEventListener('stack', update);
     update();
   }
-}
-
-/** The distance colour scale shows while a layer uses it. */
-function showLegend() {
-  $('legend').hidden = ![...document.querySelectorAll('[data-layer="ToF"]:checked, [data-cloud="depth"]:checked')].some((el) => !absent(el));
 }
 
 /** The camera's points: coloured by distance, in the camera colours, or off. One cloud, so the two boxes exclude each other. */
@@ -395,7 +413,6 @@ function addCloud(viewer: CreatedViewer, choices: () => Record<string, [string, 
       handle = choice && viewer.addDisplay(...choice);
       shown = next;
     }
-    showLegend();
   };
   document.addEventListener('stack', show);
   document.addEventListener('visibilitychange', show);
@@ -751,7 +768,6 @@ function startNavigation(robot: Robot, viewer: () => CreatedViewer | undefined) 
   const mapModes = $('mapMode').querySelectorAll('button');
   let switching = false;
   function showMapMode() {
-    showKeys();
     const on = localizing();
     // The Map card's label reads this.
     $('mapMode').dataset.mode = switching ? 'switching' : on ? 'localization' : 'mapping';
@@ -857,8 +873,10 @@ async function start() {
   let robot: Robot;
   // Disconnected by hand: simulate, and leave the robot alone.
   const offline = !!sessionStorage.getItem('offline');
+  // No connection is tried, or it failed: the button must not say that one is under way.
+  const unlinked = () => { $('connect').dataset.link = 'off'; $('connect').textContent = 'Connect'; };
   try {
-    if (offline) robot = await simulate();
+    if (offline) { unlinked(); robot = await simulate(); }
     else {
       try {
         robot = await connect(url, teleopTopic, joyTopic, () => undefined);
@@ -869,12 +887,13 @@ async function start() {
         if (query.has('router') || localStorage.getItem('router')) {
           notify(connectFailure(url, location.protocol === 'https:', reason));
         }
+        unlinked();
         robot = await simulate();
         awaitRobot();
       }
     }
   } catch (error) {
-    $('connect').dataset.link = 'off';
+    unlinked();
     log(`Cannot start the simulation: ${error instanceof Error ? error.message : error}`, true);
     return;
   }

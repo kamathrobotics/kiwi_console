@@ -30,6 +30,7 @@
       source: file
       path: /run/ina260-battery-monitor/state.json
       field: percentage
+      report: [power_supply_status, voltage]
       warn_below: 0.25
       block_below: 0.10
       ignore_if:

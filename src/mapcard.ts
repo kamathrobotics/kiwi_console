@@ -1,4 +1,5 @@
 // The Map card: /map as it is built, in a small view of its own, with the robot on it (as duck_deck does).
+import { mapLabel } from './state.ts';
 import { topic } from './ns.ts';
 import {
   ConeGeometry, DataTexture, GridHelper, Mesh, MeshBasicMaterial, NearestFilter, PerspectiveCamera,
@@ -97,12 +98,14 @@ export function startMapCard(
   node.createSubscription<{ data: string }>(topic('/localization_state'), 'std_msgs/msg/String', ({ data }) => (fix = data), { qos: QoS.transientLocal });
 
   const badge = document.getElementById('mapBadge')!;
-  const LABELS = { mapping: 'Mapping', switching: 'Switching', localized: 'Localized', localizing: 'Localizing', lost: 'Localization lost' };
+  let wasLost = false;
   function label() {
     const now = mode();
     // The page learns of a switch back a moment after the robot does.
     const state = now !== 'localization' ? now : fix === 'localized' || fix === 'lost' || fix === 'mapping' ? fix : 'localizing';
-    badge.textContent = LABELS[state];
+    if (state === 'lost') wasLost = true;
+    else if (state !== 'localizing') wasLost = false;
+    badge.textContent = mapLabel(state, wasLost);
     badge.dataset.state = state;
   }
   setInterval(label, 200);

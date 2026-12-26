@@ -71,7 +71,12 @@ export function createSettings() {
     done('Default keys restored');
   });
   dialog.addEventListener('close', () => done());
-  $('controls').addEventListener('click', () => (done(), dialog.showModal()));
+  $('controls').addEventListener('click', () => {
+    // The list for the controls in hand: the Deck's (or a gamepad's), else the keyboard's.
+    const tab = navigator.getGamepads().some(Boolean) ? 'deck' : 'keys';
+    dialog.querySelector<HTMLButtonElement>(`button[data-tab="${tab}"]`)!.click();
+    dialog.showModal();
+  });
 
   return { keys: () => keys, open: () => dialog.open };
 }
