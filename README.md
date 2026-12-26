@@ -136,6 +136,18 @@ python3 scripts/decimate.py <lekiwi_ros2>/lekiwi_description/meshes public/share
 Cloudflare builds and deploys the `main` branch as a Worker with static assets
 (`wrangler.jsonc`): build command `npm run build`, deploy command `npx wrangler deploy`.
 
+## Start and stop the robot stack
+
+With [ros2_launch_manager](https://github.com/adityakamath/ros2_launch_manager) on the robot, the page has a mode menu (mapping or AMCL), a map menu and a **Start stack / Stop stack** button. It asks before each action, stops the robot before it ends the launch, and asks you to stop the stack when the battery gets low or critical.
+
+Run the manager on the robot with Kiwi's configuration:
+
+```bash
+ros2 run ros2_launch_manager manager --ros-args --params-file scripts/launch_manager.yaml
+```
+
+Everyone who can reach the router can start and stop it.
+
 ## References
 
 - [zenoh-ros-web](https://github.com/Yadunund/zenoh-ros-web) by [Yadunund](https://github.com/Yadunund): the library this console is built on (Apache-2.0)

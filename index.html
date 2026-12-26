@@ -21,6 +21,7 @@
       <input name="url" aria-label="Robot IP or hostname" placeholder="Robot IP / hostname" spellcheck="false" autocomplete="off" />
       <button id="connect" data-link="wait">Connect</button>
     </form>
+    <button id="stack" hidden>Start stack</button>
     <span data-needs="battery" inert id="batt" title="Robot battery"><i><u></u></i><span id="battery">–%</span></span>
     <button id="controls" class="square" aria-haspopup="dialog" aria-label="Controls" title="Controls">
       <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h9M17 6h3M15 4v4M4 12h3M11 12h9M9 10v4M4 18h11M19 18h1M17 16v4" /></svg>
@@ -112,6 +113,12 @@
     <span id="legend" hidden>0.3 m <i></i> 4 m</span>
     <a class="logo" href="https://kamathrobotics.com" target="_blank" rel="noopener"><img src="/assets/kamath_robotics_logo_dark.svg" alt="Kamath Robotics" /></a>
   </footer>
+
+  <dialog id="ask" aria-labelledby="askText">
+    <p id="askText"></p>
+    <div id="pick" hidden><select id="startMode" aria-label="Start mode"></select><span id="startOptions"></span></div>
+    <form method="dialog"><button value="no" autofocus>Cancel</button><button value="yes" id="askYes">OK</button></form>
+  </dialog>
 
   <dialog id="settings" data-tab="deck" aria-labelledby="settingsTitle">
     <div class="bar">

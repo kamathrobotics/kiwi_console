@@ -51,6 +51,59 @@ export function connectFailure(url: string, secure: boolean, reason: string): st
   return `Can't reach ${hostname}: ${reason}.${secure ? ' Check local network access.' : ''}`;
 }
 
+/** One launch of ros2_launch_manager: its state, the choices of its options and the chosen ones. */
+export interface Entry { name: string; state: 'stopped' | 'starting' | 'running' | 'stopping' | 'external'; problem: string; stoppable: boolean; choices: Record<string, string[]>; running: Record<string, string> }
+export interface Guard { name: string; level: 'ok' | 'warn' | 'block' | 'unknown'; value: number | null; onUnknown: string }
+export interface Manager { entries: Entry[]; guards: Guard[] }
+interface Status { name: string; message: string; hardware_id: string; values: { key: string; value: string }[] }
+
+/** Reads the manager's diagnostic_msgs/DiagnosticArray on /launch_manager/state. */
+export function readManager(statuses: Status[]): Manager {
+  const manager: Manager = { entries: [], guards: [] };
+  for (const status of statuses) {
+    const get = (key: string) => status.values.find((v) => v.key === key)?.value ?? '';
+    if (status.hardware_id === 'guard') {
+      const value = get('value') === '' ? null : Number(get('value'));
+      manager.guards.push({ name: status.name, level: status.message as Guard['level'], value, onUnknown: get('on_unknown') });
+      continue;
+    }
+    const entry: Entry = { name: status.name, state: get('state') as Entry['state'], problem: '', stoppable: false, choices: {}, running: {} };
+    if (status.message !== entry.state) entry.problem = status.message;
+    // Started outside the manager, and its config allows stopping it.
+    entry.stoppable = get('stoppable') === 'true';
+    for (const { key, value } of status.values) {
+      const [kind, option] = key.split(':');
+      if (!option) continue;
+      if (kind === 'value') entry.choices[option] ??= [];
+      else if (kind === 'choice') (entry.choices[option] ??= []).push(value);
+      else if (kind === 'running') entry.running[option] = value;
+    }
+    manager.entries.push(entry);
+  }
+  return manager;
+}
+
+/** The launch that runs, if any; else one that something else started. */
+export function activeEntry(manager: Manager): Entry | undefined {
+  return manager.entries.find((e) => e.state !== 'stopped' && e.state !== 'external') ?? manager.entries.find((e) => e.state === 'external');
+}
+
+/** What the guards say: 2 forbids a start, 1 is a warning. The text is empty when all is well. */
+export function guardReport(guards: Guard[]): { level: 0 | 1 | 2; text: string } {
+  let level: 0 | 1 | 2 = 0;
+  const texts: string[] = [];
+  for (const guard of guards) {
+    if (guard.level === 'ok' || (guard.level === 'unknown' && guard.onUnknown === 'ignore')) continue;
+    const blocks = guard.level === 'block' || (guard.level === 'unknown' && guard.onUnknown === 'block');
+    level = blocks ? 2 : level || 1;
+    const name = guard.name[0].toUpperCase() + guard.name.slice(1).replace(/_/g, ' ');
+    const word = guard.level === 'unknown' ? 'unknown' : blocks ? 'critical' : guard.name === 'battery' ? 'low' : 'warning';
+    const percent = guard.name === 'battery' && guard.value !== null && guard.level !== 'unknown' ? `: ${Math.round(guard.value * 100)}%` : '';
+    texts.push(`${name} ${word}${percent}.`);
+  }
+  return { level, text: texts.join(' ') };
+}
+
 /** True when the drive mode or the e-stop makes a control useless, by its element id. */
 export function blocked(id: string, { auto, estop, patrol }: { auto?: boolean; estop?: boolean; patrol?: boolean }): boolean {
   // Only Navigate has goals to send or cancel.

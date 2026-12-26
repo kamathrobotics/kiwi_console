@@ -167,6 +167,15 @@ summary + .tiles { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 
 #settings { margin: auto; width: min(560px, 94vw); max-height: 92dvh; padding: 16px 22px; color: var(--ink); background: var(--panel); border: 1px solid var(--line); border-radius: 18px; box-shadow: 0 4px 16px #0003; }
 #settings::backdrop { background: #05080dc9; }
+#ask { position: fixed; z-index: 6; top: 30%; margin: 0 auto; box-shadow: 0 8px 32px #000a; width: min(420px, 92vw); padding: 18px 20px; color: var(--ink); background: var(--panel); border: 1px solid var(--warn); border-radius: 18px; font-weight: 600; }
+#ask form { display: flex; justify-content: flex-end; gap: 8px; margin-top: 16px; }
+#ask button { min-width: 110px; min-height: 44px; }
+#askYes { background: var(--accent); color: var(--on-accent); }
+#stack { flex: none; margin-right: 8px; padding: 0 12px; }
+#startOptions { display: contents; }
+#pick { display: flex; flex-wrap: wrap; gap: 8px; }
+#pick select { flex: 1; min-width: 0; min-height: 44px; padding: 0 8px; font: 500 14px var(--mono); color: var(--ink); background: #00000055; border: 1px solid var(--line); border-radius: 10px; }
+#askYes:disabled { opacity: .45; }
 #settings .bar { display: flex; align-items: center; gap: 8px; }
 #settings h2 { margin-right: auto; font: 700 18px var(--head); }
 #settings .tabs { display: flex; gap: 8px; margin-top: 10px; }

@@ -6,13 +6,15 @@ import { createNode, QoS, type GoalHandle, type Node } from 'zenoh-ros-web/ros';
 import { registerNav2Definitions } from 'zenoh-ros-web/nav2';
 import type { Intrinsics } from './depth.ts';
 import type { Twist } from './drive.ts';
-import { toggleTracker, type SetBoolEvent } from './state.ts';
+import { toggleTracker, type SetBoolEvent, type Manager, readManager } from './state.ts';
 import { COLOR_TOPIC, features, type GraphView } from './stack.ts';
 import { frame, namespace, pick, robotsIn, setNamespace, topic } from './ns.ts';
 
 export type Toggle = 'emergency_stop' | 'twist_switch' | 'waypoint_follow';
 
 export interface Telemetry {
+  /** The launch manager's last report, and when it arrived. */
+  stack?: Manager & { at: number };
   battery?: { percentage: number; voltage: number; charging: boolean };
   /** Measured body velocity: m/s and rad/s. */
   velocity?: { x: number; y: number; wz: number };
@@ -157,6 +159,32 @@ export async function connect(target: string | (Transport & { readonly isOpen: b
     return answer.message;
   }
 
+  // ros2_launch_manager runs in the robot's namespace, one for each robot.
+  node.createSubscription<{ status: Parameters<typeof readManager>[0] }>(topic('/launch_manager/state'), 'diagnostic_msgs/msg/DiagnosticArray', (m) => {
+    telemetry.stack = { ...readManager(m.status), at: performance.now() };
+    onChange();
+  });
+  const managerClients = new Map<string, ReturnType<typeof node.createClient<unknown, { success: boolean; message: string }>>>();
+  async function manage(service: string, type: string, request: unknown) {
+    const client = managerClients.get(service) ?? node.createClient<unknown, { success: boolean; message: string }>(topic(`/launch_manager/${service}`), type);
+    managerClients.set(service, client);
+    const answer = await client.call(request, { timeoutMs: 5000 });
+    if (!answer.success) throw new Error(answer.message);
+  }
+  const parameters = node.createClient<unknown, { results: { successful: boolean; reason: string }[] }>(topic('/launch_manager/set_parameters'), 'rcl_interfaces/srv/SetParameters');
+  async function startStack(entry: string, options: Record<string, string>) {
+    const list = Object.entries(options).map(([name, value]) => ({ name: `${entry}.${name}.value`, value: { type: 4, string_value: value } }));
+    if (list.length) {
+      const refused = (await parameters.call({ parameters: list }, { timeoutMs: 5000 })).results.find((r) => !r.successful);
+      if (refused) throw new Error(refused.reason);
+    }
+    await manage(entry, 'std_srvs/srv/SetBool', { data: true });
+  }
+  // ~/stop ends only what the manager started; a launch from elsewhere is stopped by its entry.
+  const stopStack = (external?: string) => external
+    ? manage(external, 'std_srvs/srv/SetBool', { data: false })
+    : manage('stop', 'std_srvs/srv/Trigger', {});
+
   const navigate = node.createActionClient<object, object>(topic('/navigate_to_pose'), 'nav2_msgs/action/NavigateToPose');
   let goal: GoalHandle<object> | undefined;
 
@@ -175,6 +203,8 @@ export async function connect(target: string | (Transport & { readonly isOpen: b
     node,
     telemetry,
     setBool,
+    startStack,
+    stopStack,
     trigger,
     depthCamera,
     watchColor,

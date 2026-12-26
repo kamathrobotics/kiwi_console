@@ -12,7 +12,7 @@ import { actionFor, defaultKeys, loadKeys } from '../src/keys.ts';
 import { padCloud } from '../src/cloud.ts';
 import { pick, robotsIn } from '../src/ns.ts';
 import { features } from '../src/stack.ts';
-import { routerUrl, validAddress, connectFailure, toggleTracker, type SetBoolEvent } from '../src/state.ts';
+import { routerUrl, validAddress, connectFailure, readManager, activeEntry, guardReport, toggleTracker, type SetBoolEvent } from '../src/state.ts';
 
 test('the gamepad becomes Joy in the robot order, one sender at a time', () => {
   const pad = (down: number[] = [], axes = [0, 0, 0, 0]) => ({ axes, buttons: Array.from({ length: 17 }, (_, i) => ({ pressed: down.includes(i) })) });
@@ -166,4 +166,32 @@ test('a kept view shows another robot from the same side and distance', () => {
   assert.equal(kept.distance, 3);
   // While following, the focal point is the robot itself.
   assert.deepEqual(toRobot(fromRobot(view, robot, false, true), robot).target, { x: 1, y: 2, z: 0 });
+});
+
+test('the launch manager report gives entries, choices and guard warnings', () => {
+  const status = (name: string, hardware_id: string, message: string, values: Record<string, string>[] | [string, string][]) =>
+    ({ name, hardware_id, message, values: (values as [string, string][]).map(([key, value]) => ({ key, value })) });
+  const manager = readManager([
+    status('mapping', 'entry', 'stopped', [['state', 'stopped']]),
+    status('amcl', 'entry', 'ended by itself with code 1', [['state', 'stopped'], ['value:map_name', ''], ['choice:map_name', 'studio'], ['choice:map_name', 'livingroom']]),
+    status('battery', 'guard', 'warn', [['value', '0.2'], ['on_unknown', 'warn']]),
+  ]);
+  assert.equal(activeEntry(manager), undefined);
+  assert.deepEqual(manager.entries[1].choices, { map_name: ['studio', 'livingroom'] });
+  assert.equal(manager.entries[1].problem, 'ended by itself with code 1');
+  assert.deepEqual(guardReport(manager.guards), { level: 1, text: 'Battery low: 20%.' });
+});
+
+test('a guard blocks, is unknown or says nothing', () => {
+  const guard = (level: 'ok' | 'block' | 'unknown', onUnknown = 'warn') => ({ name: 'battery', level, value: 0.05, onUnknown });
+  assert.deepEqual(guardReport([guard('block')]), { level: 2, text: 'Battery critical: 5%.' });
+  assert.deepEqual(guardReport([guard('unknown')]), { level: 1, text: 'Battery unknown.' });
+  assert.deepEqual(guardReport([guard('unknown', 'ignore')]), { level: 0, text: '' });
+  assert.deepEqual(guardReport([guard('ok')]), { level: 0, text: '' });
+});
+
+test('a stack started outside the manager says whether it can be stopped', () => {
+  const entry = (values: [string, string][]) => readManager([{ name: 'mapping', hardware_id: 'entry', message: 'external', values: values.map(([key, value]) => ({ key, value })) }]).entries[0];
+  assert.equal(entry([['state', 'external'], ['stoppable', 'true']]).stoppable, true);
+  assert.equal(entry([['state', 'external']]).stoppable, false);
 });

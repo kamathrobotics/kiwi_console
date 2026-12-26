@@ -7,7 +7,8 @@ import { Session } from 'zenoh-ros-web/zenoh';
 import { JoyGate } from './joy.ts';
 import { createSettings } from './settings.ts';
 import { keyName, type Action } from './keys.ts';
-import { routerUrl, validAddress, blocked, connectFailure } from './state.ts';
+import type { Manager } from './state.ts';
+import { routerUrl, validAddress, blocked, connectFailure, activeEntry, guardReport } from './state.ts';
 import { CLOUD_TOPIC, DEPTH_TOPIC } from './stack.ts';
 import { registerDisplays } from './displays.ts';
 import { startSim } from './sim/sim.ts';
@@ -95,12 +96,26 @@ $('full').addEventListener('click', () => void (document.fullscreenElement ? doc
 const speed = (n: number | undefined) => (n === undefined ? '–' : n.toFixed(2).replace('-0.00', '0.00')).padStart(5, '\u00a0');
 
 function showTelemetry(robot: Robot) {
+  const manager = stackNow(robot);
+  const off = !!manager && !activeEntry(manager);
+  // The last values of a stopped stack are not readings any more.
+  if (off) {
+    delete robot.telemetry.battery;
+    delete robot.telemetry.velocity;
+    delete robot.telemetry.monitor;
+    delete robot.telemetry.plugged;
+    for (const name of Object.keys(robot.telemetry.toggles)) delete robot.telemetry.toggles[name as keyof typeof robot.telemetry.toggles];
+  }
   const { battery, velocity, monitor, toggles } = robot.telemetry;
   const online = robot.session.isOpen;
   $('connect').dataset.link = sim ? 'off' : online ? 'on' : 'wait';
   $('connect').textContent = leaving() ? 'Disconnect' : 'Connect';
 
-  const percent = battery ? Math.round(battery.percentage * 100) : undefined;
+  // With the stack off, the manager still reads the battery.
+  const cell = manager?.guards.find((g) => g.name === 'battery')?.value;
+  fromManager = !battery && cell != null;
+  const level = battery?.percentage ?? cell;
+  const percent = level == null ? undefined : Math.round(level * 100);
   const charging = robot.telemetry.plugged === true || battery?.charging === true;
   if (!online) offered = new Set();
   driving = { auto: toggles.twist_switch, estop: toggles.emergency_stop, patrol: toggles.waypoint_follow };
@@ -120,10 +135,11 @@ function showTelemetry(robot: Robot) {
   $('monitor').className = monitor === undefined ? 'none' : monitor === 1 ? 'bad' : monitor ? 'warn' : '';
 
   showKeys();
+  showStack(robot);
   // No mode yet: a robot without a stack has nothing to say.
   const mode = toggles.twist_switch === undefined ? (offered.size ? 'Mode unknown' : 'Waiting for the stack') : toggles.twist_switch ? 'Navigate' : 'Teleop';
   const state = toggles.emergency_stop ? 'E-stopped' : mode;
-  $('note').textContent = online ? `${sim ? 'Simulation' : 'Robot'} · ${state}` : 'No link to Kiwi';
+  $('note').textContent = online ? `${sim ? 'Simulation' : 'Robot'} · ${off ? 'Stack off' : state}` : 'No link to Kiwi';
   for (const button of $('mode').querySelectorAll('button')) {
     const auto = toggles.twist_switch;
     button.ariaPressed = String(auto !== undefined && (button.dataset.mode === 'auto') === auto);
@@ -131,6 +147,121 @@ function showTelemetry(robot: Robot) {
   const estop = toggles.emergency_stop;
   $('estop').ariaPressed = String(estop === true);
   $('patrol').ariaPressed = String(toggles.waypoint_follow === true);
+}
+
+/** The manager's last report, or nothing: no manager, the simulation, or a lost link. */
+function stackNow(robot: Robot) {
+  const stack = robot.telemetry.stack;
+  return !sim && robot.session.isOpen && stack && performance.now() - stack.at < 5000 ? stack : undefined;
+}
+
+/** Yes stays off until every menu in the question has a value. */
+function checkPick() {
+  $<HTMLButtonElement>('askYes').disabled = !$('pick').hidden && [...$('pick').querySelectorAll('select')].some((s) => !s.value);
+}
+
+/** A yes or no question. A second question while one is open counts as no. */
+function ask(text: string, yes: string, pick = false): Promise<boolean> {
+  const dialog = $<HTMLDialogElement>('ask');
+  if (dialog.open) return Promise.resolve(false);
+  $('askText').textContent = text;
+  $('pick').hidden = !pick;
+  checkPick();
+  $('askYes').textContent = yes;
+  dialog.returnValue = '';
+  // Not modal: the e-stop stays usable while the question is open.
+  dialog.show();
+  return new Promise((resolve) => dialog.addEventListener('close', () => resolve(dialog.returnValue === 'yes'), { once: true }));
+}
+
+/** E-stop and cancel first; the manager engages the e-stop again before it ends the launch. */
+async function stopStack(robot: Robot) {
+  const manager = stackNow(robot);
+  const active = manager && activeEntry(manager);
+  await robot.setBool('emergency_stop', true).catch(() => undefined);
+  await robot.cancel().catch(() => undefined);
+  await robot.stopStack(active?.state === 'external' ? active.name : undefined).catch((error: Error) => notify(error.message));
+}
+
+/** A menu with these items, rebuilt only when they change, so that it does not close while in use. */
+function fill(select: HTMLSelectElement, items: [string, string][]) {
+  const key = JSON.stringify(items);
+  if (select.dataset.items === key) return;
+  const chosen = select.value;
+  select.dataset.items = key;
+  select.replaceChildren(...items.map(([value, text]) => new Option(text, value)));
+  if (items.some(([value]) => value === chosen)) select.value = chosen;
+}
+
+const words = (name: string) => name.replace(/_name$/, '').replace(/_/g, ' ');
+
+/** The mode menu and one menu per option of the chosen mode, while nothing runs. */
+function showMenus(manager: Manager) {
+  const mode = $<HTMLSelectElement>('startMode');
+  mode.hidden = manager.entries.length < 2;
+  fill(mode, manager.entries.map((e) => [e.name, e.name === 'amcl' ? 'AMCL' : words(e.name)[0].toUpperCase() + words(e.name).slice(1)]));
+  const entry = manager.entries.find((e) => e.name === mode.value);
+  const box = $('startOptions');
+  const options = entry ? Object.entries(entry.choices) : [];
+  const names = options.map(([name]) => name);
+  if (box.dataset.names !== names.join()) {
+    box.dataset.names = names.join();
+    box.replaceChildren(...names.map((name) => {
+      const select = document.createElement('select');
+      select.name = name;
+      select.setAttribute('aria-label', words(name));
+      return select;
+    }));
+  }
+  options.forEach(([, choices], i) => fill(box.children[i] as HTMLSelectElement, [['', `Choose ${words(names[i])}`], ...choices.map((c) => [c, c] as [string, string])]));
+}
+
+/** The guard warning already answered: it is asked again only when it gets worse. */
+let warned = 0;
+const problems = new Map<string, string>();
+function showStack(robot: Robot) {
+  const manager = stackNow(robot);
+  const button = $('stack');
+  button.hidden = !manager;
+  if (!manager) return;
+  const active = activeEntry(manager);
+  const state = active?.state ?? 'stopped';
+  button.textContent = state === 'stopped' ? 'Start stack' : state === 'stopping' ? 'Stopping…' : 'Stop stack';
+  button.disabled = state === 'stopping' || (state === 'external' && !active?.stoppable);
+  button.title = state === 'external' ? `Started outside the console${active?.stoppable ? '' : ': stop it there'}` : [active?.name, ...Object.values(active?.running ?? {})].filter(Boolean).join(' · ');
+  showMenus(manager);
+  if ($<HTMLDialogElement>('ask').open) checkPick();
+  for (const entry of manager.entries) {
+    if (entry.problem && problems.get(entry.name) !== entry.problem) notify(`${words(entry.name)} ${entry.problem}`);
+    problems.set(entry.name, entry.problem);
+  }
+
+  const report = guardReport(manager.guards);
+  if (!report.level) warned = 0;
+  if (state === 'stopped' || state === 'stopping' || report.level <= warned || $<HTMLDialogElement>('ask').open) return;
+  warned = report.level;
+  if (state === 'external' && !active?.stoppable) return notify(report.text);
+  void ask(`${report.text} Stop the robot stack?`, 'Stop stack').then(async (yes) => { if (yes) await stopStack(robot); });
+}
+
+function startStackButton(robot: Robot) {
+  $('pick').addEventListener('change', () => { showStack(robot); checkPick(); });
+  $('stack').addEventListener('click', () => void (async () => {
+    const manager = stackNow(robot);
+    if (!manager) return;
+    if (activeEntry(manager)) {
+      if (await ask('Stop the robot stack? The robot stops first.', 'Stop stack')) await stopStack(robot);
+      return;
+    }
+    const report = guardReport(manager.guards);
+    if (report.level === 2) return notify(report.text);
+    if (!(await ask(`${report.text} Start the robot stack? Clear the space around Kiwi.`.trim(), 'Start stack', true))) return;
+    const entry = $<HTMLSelectElement>('startMode').value;
+    const options = Object.fromEntries([...$('startOptions').querySelectorAll('select')].map((s) => [s.name, s.value]));
+    // Asked already at the start: ask again only when it gets worse.
+    warned = report.level;
+    await robot.startStack(entry, options).catch((error: Error) => notify(error.message));
+  })());
 }
 
 /** The guide's first line: the keys as they are bound now. */
@@ -144,12 +275,13 @@ function showKeys() {
 const absent = (el: Element) => el.closest('[inert]') !== null;
 
 let offered: ReadonlySet<string> = new Set();
+let fromManager = false;
 let driving: Parameters<typeof blocked>[1] = {};
 /** Hides each control whose feature the stack lacks, and greys out one that cannot work in this mode. */
 function grey() {
   for (const el of document.querySelectorAll<HTMLElement>('[data-needs], #navigate')) {
     const need = el.dataset.needs;
-    const missing = !!need && !offered.has(need);
+    const missing = !!need && !offered.has(need) && !(need === 'battery' && fromManager);
     el.inert = missing || blocked(el.id, driving);
     // The e-stop always shows. The map stays while a switch takes /map away for a moment.
     el.toggleAttribute('data-absent', missing && el.id !== 'estop' && !(need === 'map' && offered.has('localize')));
@@ -481,6 +613,7 @@ async function startViewer(robot: Robot, fixedFrame: string, onToolEvent: (event
 /** Teleop and the safety controls. Runs as soon as the robot session is open. */
 function startControls(robot: Robot) {
   const { toggles } = robot.telemetry;
+  startStackButton(robot);
 
   /** Ends every autonomous motion and hands the wheels back to the operator. */
   async function stopAll() {
