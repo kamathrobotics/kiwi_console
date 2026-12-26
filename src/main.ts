@@ -452,13 +452,15 @@ async function startViewer(robot: Robot, fixedFrame: string, onToolEvent: (event
   let topDown = kept?.topDown ?? false;
   $('follow').ariaPressed = String(following);
   $('projection').ariaPressed = String(topDown);
-  // The simulation's topics live in this page, which a Worker's own router session cannot reach.
+  // Draw on the page, with its own node, where a Worker cannot connect. The simulation's topics live in this page.
+  // An https page may be allowed to open ws:// (a browser setting), but that does not reach its Workers.
+  const onPage = sim || (location.protocol === 'https:' && url.startsWith('ws:'));
   let source: Parameters<typeof createViewer>[0] = {
     url,
     // The library's worker plus Kiwi's displays.
     worker: () => new Worker(new URL('./viewer-worker.ts', import.meta.url), { type: 'module' }),
   };
-  if (sim) {
+  if (onPage) {
     const registry = createDefaultRegistry();
     registerDisplays(registry);
     source = { node: robot.node, registry, mode: 'main' };
