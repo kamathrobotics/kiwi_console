@@ -7,14 +7,17 @@
   <meta name="color-scheme" content="dark" />
   <!-- Linked, not imported by the script: else each reload shows the page unstyled for a moment. -->
   <link rel="stylesheet" href="/src/style.css" />
-  <link rel="icon" href="/assets/kamath_robotics_favicon.svg" />
+  <link rel="icon" href="/assets/kiwi-icon.svg" />
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@500;700&family=JetBrains+Mono:wght@500&display=swap" />
 </head>
 <body>
   <canvas id="scene"></canvas>
 
   <header>
-    <strong class="brand"><span>Kiwi</span> Console</strong>
+    <picture class="brand">
+      <source media="(max-width: 900px)" srcset="/assets/kiwi-icon.svg" />
+      <img src="/assets/kiwi-logo.svg" alt="Kiwi Console" />
+    </picture>
     <button id="stack" data-state="stopped" hidden>Start stack</button>
     <select id="robots" hidden aria-label="Robot"></select>
     <span class="gap"></span>

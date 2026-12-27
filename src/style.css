@@ -45,7 +45,8 @@ header { top: 12px; height: 52px; padding: 0 8px 0 16px; }
 footer { bottom: 12px; height: 52px; gap: 18px; padding: 0 14px 0 5px; }
 
 /* In the manner of the Kamath Robotics wordmark: a heavy name over a light, widely spaced second word. */
-header .brand { font: 500 13px/1 var(--head); text-transform: uppercase; letter-spacing: 3px; color: var(--quiet); white-space: nowrap; }
+header .brand { display: flex; flex: none; align-items: center; }
+header .brand img { display: block; width: 174px; }
 .gap { margin-left: auto; }
 /* The stack: a button with a light, apart from the title by a divider. Grey off, amber on the way, green running. */
 #stack { display: flex; flex: none; align-items: center; gap: 8px; padding: 0 14px; }
@@ -57,7 +58,6 @@ header .brand:has(+ #stack:not([hidden])) { height: 26px; margin-right: 6px; pad
 #stack:is([data-state='running'], [data-state='external'])::before { background: var(--ok); box-shadow: 0 0 10px var(--ok); }
 #stack[data-state='lost']::before { background: var(--bad); }
 #simTag { padding: 4px 9px; border: 1px solid var(--pink); border-radius: 8px; color: var(--pink); font: 700 11px var(--head); letter-spacing: 2px; text-transform: uppercase; }
-.brand span { font-size: 22px; font-weight: 700; letter-spacing: 1px; color: var(--ink); }
 /* A fixed width, so nothing moves when the number changes. The type is that of the speeds. */
 #status, #motion { display: flex; align-items: center; gap: 14px; flex: none; white-space: pre; }
 #status { margin-left: auto; font: 500 12px var(--mono); }
@@ -220,15 +220,14 @@ aside details:not(:has([data-needs]:not([data-absent]))), #pip:has(#camera[data-
 @media (pointer: coarse) { .opts label { min-height: 38px; } .tools button { height: 34px; width: 38px; } }
 /* Narrower screens: each bar stays one row, and the least important things leave first. */
 @media (max-width: 1100px) {
-  header .brand { font-size: 11px; letter-spacing: 2px; }
-  .brand span { font-size: 19px; }
+  header .brand img { width: 144px; }
   footer, #status, #motion { gap: 10px; }
   #motion > span + span { padding-left: 10px; }
   #mode, #mapMode { width: auto; }
   #mode button, #mapMode button { padding: 0 9px; }
 }
 @media (max-width: 900px) {
-  header .brand { font-size: 0; }
+  header .brand img { width: 36px; }
   #motion, #row > #vitals { display: none; }
   aside { width: 188px; }
   #cards { width: clamp(180px, 32vw, 252px); }

@@ -2,7 +2,7 @@
 /assets/*
   Cache-Control: public, max-age=31536000, immutable
 
-# The two logos have fixed names: check them on each visit.
+# Brand assets have fixed names: check them on each visit.
 /assets/kamath_robotics_favicon.svg
   ! Cache-Control
   Cache-Control: public, max-age=0, must-revalidate
@@ -15,3 +15,11 @@
 # read the bytes and ignore the type, and the compression is lossless.
 /share/lekiwi_description/meshes/*
   Content-Type: font/ttf
+
+/assets/kiwi-icon.svg
+  ! Cache-Control
+  Cache-Control: public, max-age=0, must-revalidate
+
+/assets/kiwi-logo.svg
+  ! Cache-Control
+  Cache-Control: public, max-age=0, must-revalidate
