@@ -104,7 +104,7 @@ header select { padding: 0 8px; font: 500 12px var(--mono); color: var(--ink); b
 #panels { display: contents; }
 aside, #cards { position: fixed; top: calc(var(--head, 52px) + 22px); bottom: calc(var(--foot, 52px) + 22px); overflow: auto; scrollbar-width: thin; pointer-events: none; }
 aside { left: 12px; width: 264px; }
-#cards { right: 12px; bottom: calc(var(--foot, 52px) + 80px); width: clamp(244px, 28vw, 360px); }
+#cards { right: 12px; bottom: calc(var(--foot, 52px) + 70px); width: clamp(244px, 28vw, 360px); }
 details { margin-bottom: 8px; padding: 10px; pointer-events: auto; }
 summary { display: flex; align-items: center; gap: 8px; min-height: 38px; list-style: none; cursor: pointer; font: 700 14px var(--head); letter-spacing: 1.5px; text-transform: uppercase; }
 summary::-webkit-details-marker { display: none; }
@@ -130,9 +130,16 @@ summary + .tiles { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 #pip { padding: 10px; }
 #pip canvas { display: block; width: 100%; aspect-ratio: 16 / 9; border-radius: 8px; background: #000; }
 #cards:has(.big) { z-index: 5; }
-#cards details.big { position: fixed; left: 12px; right: 12px; top: calc(var(--head, 52px) + 22px); bottom: calc(var(--foot, 52px) + 80px); display: flex; flex-direction: column; margin: 0; }
-#pip.big canvas { height: calc(100dvh - var(--head, 52px) - var(--foot, 52px) - 170px); aspect-ratio: auto; object-fit: contain; }
-#mapCard.big canvas { height: calc(100dvh - var(--head, 52px) - var(--foot, 52px) - 290px); aspect-ratio: auto; }
+/* Both cards open and the window low: they get narrower until both fit. 210px is what does not scale (headers,
+   buttons, gaps); the two pictures are 9/16 and 10/16 of the width. */
+@media (min-width: 561px) {
+  #cards:has(#pip[open]):has(#mapCard[open]):not(:has(#camera[data-absent], .shot[data-absent])) {
+    max-width: max(200px, (100dvh - var(--head, 52px) - var(--foot, 52px) - 92px - 210px) / 1.1875 + 22px);
+  }
+}
+#cards details.big { position: fixed; left: 12px; right: 12px; top: calc(var(--head, 52px) + 22px); bottom: calc(var(--foot, 52px) + 70px); display: flex; flex-direction: column; margin: 0; }
+#pip.big canvas { height: calc(100dvh - var(--head, 52px) - var(--foot, 52px) - 160px); aspect-ratio: auto; object-fit: contain; }
+#mapCard.big canvas { height: calc(100dvh - var(--head, 52px) - var(--foot, 52px) - 280px); aspect-ratio: auto; }
 .shot { position: relative; }
 #mapCard .shot { margin-bottom: 8px; }
 #rec .dot { fill: var(--bad); stroke: none; }
@@ -161,20 +168,10 @@ summary + .tiles { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 #mode, #mapMode { width: 200px; }
 #mode button, #mapMode button { flex: 1; height: 42px; min-height: 42px; background: none; color: var(--quiet); }
 #mode button[aria-pressed='true'], #mapMode button[aria-pressed='true'] { background: var(--accent); color: var(--on-accent); }
-#vitals { margin-left: auto; font: 500 14px var(--mono); white-space: nowrap; }
-#vitals span { display: flex; align-items: center; gap: 7px; height: 32px; padding: 0 10px; color: var(--quiet); }
-#vitals span::before { content: ''; width: 8px; height: 8px; border-radius: 50%; background: var(--ok); }
-#vitals span[inert]::before, #vitals span:has(b.none)::before { background: var(--quiet); }
-#vitals b { font-weight: 500; color: var(--ink); }
-#vitals b.warn { color: var(--warn); }
-#vitals b.bad { color: var(--bad); }
-#vitals b.none { color: var(--quiet); }
-#vitals span:has(b.warn)::before { background: var(--warn); }
-#vitals span:has(b.bad)::before { background: var(--bad); }
 
 .estop {
   /* Above the Kamath Robotics logo, outside the bottom bar. */
-  position: fixed; z-index: 10; right: 12px; bottom: calc(var(--foot, 52px) + 22px); height: 48px; width: 150px; box-shadow: 0 8px 22px #e5203c66; font: 700 16px var(--head); letter-spacing: 2px; color: #fff; background: #e5203c; border: 2px solid #fff;
+  position: fixed; z-index: 10; right: 12px; bottom: calc(var(--foot, 52px) + 22px); height: 40px; width: 120px; box-shadow: 0 8px 22px #e5203c66; font: 700 14px var(--head); letter-spacing: 2px; color: #fff; background: #e5203c; border: 2px solid #fff;
 }
 .estop:hover { border-color: #fff; background: #ff2f4c; }
 .estop[aria-pressed='true'] { background: #fff; color: #e5203c; box-shadow: 0 0 0 3px #e5203c, 0 0 28px 6px #e5203c; }
@@ -218,7 +215,6 @@ body:has(#stack[data-state='stopped']:not([hidden])) :is(#scene, #panels, #estop
 [data-absent] { display: none !important; }
 .tiles + .tiles { margin-top: 4px; }
 aside details:not(:has([data-needs]:not([data-absent]))), #pip:has(#camera[data-absent]), #mapCard:has(.shot[data-absent]), .pair:not(:has(button:not([data-absent]))) { display: none; }
-#vitals:not(:has(> span:not([inert], [hidden]))) { display: none; }
 
 /* Narrower screens: each bar stays one row, and the least important things leave first. */
 @media (max-width: 1100px) {

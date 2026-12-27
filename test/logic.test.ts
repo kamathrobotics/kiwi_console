@@ -1,3 +1,4 @@
+import { nearArcs } from '../src/state.ts';
 import { steady } from '../src/state.ts';
 import { mapLabel, reading } from '../src/state.ts';
 import { fromRobot, toRobot } from '../src/view.ts';
@@ -225,4 +226,13 @@ test('a jumping reading moves slowly, a large step at once', () => {
   assert.ok(Math.abs(steady(11.3, 11.1)! - 11.296) < 1e-9);
   assert.equal(steady(11.3, 12.6), 12.6);
   assert.equal(steady(11.3, undefined), undefined);
+});
+
+test('nearArcs marks the side of the ring that faces a near LiDAR point', () => {
+  const pose = { translation: { x: 0, y: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 } };
+  const scan = { header: { frame_id: 'laser' }, angle_increment: 0.01, range_min: 0.02, ranges: [0.3, 0.3] };
+  assert.equal(nearArcs(scan, pose), 1); // straight ahead
+  assert.equal(nearArcs(scan, pose, 0.22), 0); // close, not too close
+  assert.equal(nearArcs({ ...scan, ranges: [2, 2] }, pose), 0); // far
+  assert.equal(nearArcs({ ...scan, angle_min: Math.PI / 2 }, pose), 1 << 6); // left
 });

@@ -1,5 +1,6 @@
+import { ARCS } from './state.ts';
 // The viewer's Worker: the library's displays plus `depth-cloud`.
-import { Mesh, MeshBasicMaterial, TorusGeometry } from 'three';
+import { BufferAttribute, Color, Group, Mesh, MeshBasicMaterial, RingGeometry } from 'three';
 import { ObjectDisplay, pointCloudConverter, TfDisplay, type DisplayRegistry } from 'zenoh-ros-web/viz';
 import { attachTargetToBase } from './attach.ts';
 import { CLOUD_DEFINITIONS, CLOUD_TYPE, decodeCloud, padCloud, type CompressedCloud, type PlainCloud } from './cloud.ts';
@@ -67,10 +68,35 @@ function namedFrames(options: Record<string, unknown>) {
  * ponytail: the radius is a copy of `robot_radius` in nav2.yaml on the robot.
  */
 class FootprintRing extends ObjectDisplay {
-  constructor(base = 'base_footprint') {
+  constructor(base = 'base_footprint', color = 0x8a93a6, arcs = 0, stop = 0) {
     super('footprint-ring');
-    const material = new MeshBasicMaterial({ color: 0x8a93a6, transparent: true, opacity: 0.5 });
-    this.setObject(new Mesh(new TorusGeometry(0.17, 0.004, 4, 64), material));
+    // Flat bands on the floor: a thin calm ring, and over it the warnings, which blend into each other.
+    const ring = new Group();
+    const calm = new Mesh(new RingGeometry(0.166, 0.174, 96), new MeshBasicMaterial({ color, transparent: true, opacity: 0.7 }));
+    calm.position.z = 0.035; // above the map and the costs
+    ring.add(calm);
+    if (arcs | stop) {
+      const band = new RingGeometry(0.212, 0.248, 96);
+      const at = band.getAttribute('position');
+      const paint = new Float32Array(at.count * 4);
+      const amber = new Color(0xffcd86), red = new Color(0xff4d6a), mixed = new Color();
+      const level = (arc: number) => ((stop >> arc) & 1 ? red : (arcs >> arc) & 1 ? amber : undefined);
+      for (let i = 0; i < at.count; i++) {
+        // Between the middles of two arcs, the colour and its strength go from one to the other.
+        const t = (Math.atan2(at.getY(i), at.getX(i)) / (2 * Math.PI) * ARCS - 0.5 + 2 * ARCS) % ARCS;
+        const arc = Math.floor(t), f = t - arc;
+        const from = level(arc), to = level((arc + 1) % ARCS);
+        if (from || to) mixed.copy(from ?? to!).lerp(to ?? from!, f).toArray(paint, 4 * i);
+        paint[4 * i + 3] = 0.95 * ((from ? 1 - f : 0) + (to ? f : 0));
+      }
+      band.setAttribute('color', new BufferAttribute(paint, 4));
+      // The body must not hide a warning.
+      const warning = new Mesh(band, new MeshBasicMaterial({ vertexColors: true, transparent: true, depthTest: false }));
+      warning.position.z = 0.035;
+      warning.renderOrder = 10;
+      ring.add(warning);
+    }
+    this.setObject(ring);
     this.frameOverride = base;
   }
 }
@@ -81,7 +107,7 @@ let cloudini: ReturnType<typeof loadCloudini> | undefined;
 /** Kiwi's own displays, for the viewer's Worker or, in the simulation, the page's viewer. */
 export function registerDisplays(registry: DisplayRegistry) {
   attachTargetToBase();
-  registry.registerDisplay('footprint-ring', (options) => new FootprintRing(options?.base as string | undefined));
+  registry.registerDisplay('footprint-ring', (options) => new FootprintRing(options?.base as string | undefined, options?.color as number | undefined, options?.arcs as number | undefined, options?.stop as number | undefined));
   registry.registerDisplay('named-frames', namedFrames);
   // The point cloud display, fed by the robot's compressed cloud. The type must be known before it subscribes.
   const compressed: typeof pointCloudConverter = {

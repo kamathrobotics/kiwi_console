@@ -1,3 +1,4 @@
+import type { Scan } from './state.ts';
 // Everything that talks to ROS: one session, one node, and only Kiwi's own interfaces.
 import { keepView } from './view.ts';
 import { Session, type Transport } from 'zenoh-ros-web/zenoh';
@@ -20,6 +21,8 @@ export interface Telemetry {
   velocity?: { x: number; y: number; wz: number };
   /** nav2_msgs/CollisionMonitorState action_type: 0 none, 1 stop, 2 slow, 3 approach, 4 limit. */
   monitor?: number;
+  /** The latest LiDAR scan: says where the collision monitor's reason is. */
+  scan?: Scan;
   /** nav2_target_node's report on the goal it sent: idle, sending, active, succeeded, ... */
   targetGoal?: string;
   /** The robot's own words for the mode, the current map and what last happened to it. */
@@ -52,6 +55,9 @@ export async function connect(target: string | (Transport & { readonly isOpen: b
     telemetry.battery = { percentage: m.percentage, voltage: m.voltage, charging: m.power_supply_status === 1 };
     onChange();
   });
+  node.createSubscription<Scan>(topic('/scan'), 'sensor_msgs/msg/LaserScan', (m) => {
+    telemetry.scan = m;
+  }, { qos: { reliability: 'best_effort', durability: 'volatile', history: 'keep_last', depth: 1 } });
   node.createSubscription<{ action_type: number }>(topic('/collision_monitor_state'), 'nav2_msgs/msg/CollisionMonitorState', (m) => {
     telemetry.monitor = m.action_type;
     onChange();

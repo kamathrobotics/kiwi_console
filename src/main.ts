@@ -8,7 +8,7 @@ import { JoyGate } from './joy.ts';
 import { createSettings } from './settings.ts';
 import { type Action } from './keys.ts';
 import type { Manager } from './state.ts';
-import { routerUrl, validAddress, blocked, connectFailure, activeEntry, guardReport, reading, steady } from './state.ts';
+import { routerUrl, validAddress, blocked, connectFailure, activeEntry, guardReport, reading, steady, nearArcs, ARCS } from './state.ts';
 import { CLOUD_TOPIC, DEPTH_TOPIC } from './stack.ts';
 import { registerDisplays } from './displays.ts';
 import { startSim } from './sim/sim.ts';
@@ -120,6 +120,27 @@ const speed = (n: number | undefined) => (n === undefined ? '–' : n.toFixed(2)
 
 /** The voltage on screen. It moves slowly, as the raw value jumps with the load. */
 let shownVolts: number | undefined;
+let view3d: CreatedViewer | undefined;
+let ring: { viewer: CreatedViewer; look: string; handle: DisplayHandle } | undefined;
+/** The collision monitor shows on the robot itself: its footprint ring. */
+async function showMonitor({ monitor: action, scan }: Robot['telemetry']) {
+  const viewer = view3d;
+  if (!viewer) return;
+  // Amber is close, red is too close (5 cm off the footprint's sides) or a stop. Both show whether the
+  // monitor acts or not: it says nothing while the robot stands next to a wall.
+  const pose = scan && (await viewer.lookupTransform(frame('base_footprint'), scan.header.frame_id).catch(() => undefined));
+  let arcs = pose ? nearArcs(scan, pose, action ? 0.4 : 0.3) : 0;
+  let stop = pose ? nearArcs(scan, pose, 0.22) : 0;
+  // All of the ring where no direction is known: never hide that the monitor acts.
+  if (action && !arcs) arcs = (1 << ARCS) - 1;
+  if (action === 1) stop = arcs;
+  const options = { base: frame('base_footprint'), color: action === undefined ? 0x8a93a6 : 0x35e07c, arcs, stop };
+  const look = JSON.stringify(options);
+  if (ring?.viewer === viewer && ring.look === look) return;
+  // The library cannot change a display's options, so the ring is added again.
+  if (ring?.viewer === viewer) ring.handle.remove();
+  ring = { viewer, look, handle: viewer.addDisplay('footprint-ring', options) };
+}
 function showTelemetry(robot: Robot) {
   const manager = stackNow(robot);
   const off = !!manager && !activeEntry(manager);
@@ -128,10 +149,11 @@ function showTelemetry(robot: Robot) {
     delete robot.telemetry.battery;
     delete robot.telemetry.velocity;
     delete robot.telemetry.monitor;
+    delete robot.telemetry.scan;
     delete robot.telemetry.plugged;
     for (const name of Object.keys(robot.telemetry.toggles)) delete robot.telemetry.toggles[name as keyof typeof robot.telemetry.toggles];
   }
-  const { battery, velocity, monitor, toggles } = robot.telemetry;
+  const { battery, velocity, toggles } = robot.telemetry;
   const online = robot.session.isOpen;
   $('connect').dataset.link = sim ? 'off' : online ? 'on' : 'wait';
   // 'wait' covers the first connection and a lost one that the session tries again.
@@ -171,9 +193,7 @@ function showTelemetry(robot: Robot) {
   $('turn').textContent = speed(velocity?.wz);
   // No reading, no value: the speeds and the monitor show only once there is something to say.
   $('motion').hidden = !velocity;
-  $('monitor').parentElement!.hidden = monitor === undefined;
-  $('monitor').textContent = monitor === undefined ? '–' : (['clear', 'STOP', 'slow', 'approach', 'limit'][monitor] ?? '?');
-  $('monitor').className = monitor === undefined ? 'none' : monitor === 1 ? 'bad' : monitor ? 'warn' : '';
+  void showMonitor(robot.telemetry);
 
   showStack(robot);
   $('simTag').hidden = !sim;
@@ -364,8 +384,6 @@ const sceneDisplays = (): [string, Record<string, unknown>][] => [
   // 'joint-states' hangs every link from the root. Through TF, a wheel (20 Hz joint) takes an older body pose
   // than the body (30 Hz), so it trails behind while the robot drives.
   ['robot-model', { packageUrls: { lekiwi_description: share }, mode: 'joint-states', topic: topic('/robot_description'), jointStatesTopic: topic('/joint_states'), tfPrefix: frame('') }],
-  // Nav2's footprint, in a faint grey.
-  ['footprint-ring', { base: frame('base_footprint') }],
   ['path', { topic: topic('/plan'), color: 0xff3d8b }],
   ['named-frames', frames()],
   ['marker-array', { topic: topic('/waypoint_markers') }],
@@ -986,7 +1004,7 @@ async function start() {
       else waiting = window.setTimeout(settle, 8000);
     });
   });
-  await attempt('3D view', async () => (viewer = await startViewer(robot, fixedFrame!, onToolEvent)));
+  await attempt('3D view', async () => (view3d = viewer = await startViewer(robot, fixedFrame!, onToolEvent)));
   // The Map card takes the robot's place from the 3D view's TF.
   void attempt('Map card', async () => startMapCard(robot.node, async () => {
     const { translation: { x, y }, rotation: q } = await viewer!.lookupTransform(frame('map'), frame('base_footprint'));

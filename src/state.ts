@@ -125,3 +125,26 @@ export function mapLabel(state: 'mapping' | 'switching' | 'localized' | 'localiz
 /** A slow average for a reading that jumps, taken 5 times a second: about 10 s to follow. A large step shows at once. */
 export const steady = (shown: number | undefined, next: number | undefined): number | undefined =>
   shown === undefined || next === undefined || Math.abs(next - shown) > 1 ? next : shown + (next - shown) * 0.02;
+
+export interface Scan { header: { frame_id: string }; angle_min?: number; angle_increment: number; range_min: number; ranges: ArrayLike<number> }
+export const ARCS = 24;
+
+/**
+ * Which arcs of the footprint ring face something near, as bits. Arc 0 starts straight ahead and they run
+ * counter-clockwise. `pose` is the laser's in the base frame. The collision monitor says that it acts, not
+ * where, so the direction comes from the LiDAR, its only source.
+ */
+export function nearArcs({ angle_min = 0, angle_increment, range_min, ranges }: Scan, { translation: at, rotation: q }: { translation: { x: number; y: number }; rotation: { x: number; y: number; z: number; w: number } }, reach = 0.4): number {
+  const hits = new Array<number>(ARCS).fill(0);
+  for (let i = 0; i < ranges.length; i++) {
+    const range = ranges[i]!;
+    if (!(range >= range_min)) continue;
+    const a = angle_min + i * angle_increment;
+    const px = range * Math.cos(a), py = range * Math.sin(a);
+    const x = at.x + (1 - 2 * (q.y * q.y + q.z * q.z)) * px + 2 * (q.x * q.y - q.w * q.z) * py;
+    const y = at.y + 2 * (q.x * q.y + q.w * q.z) * px + (1 - 2 * (q.x * q.x + q.z * q.z)) * py;
+    if (Math.hypot(x, y) <= reach) hits[Math.floor(((Math.atan2(y, x) / (2 * Math.PI) + 1) % 1) * ARCS) % ARCS]!++;
+  }
+  // One point alone is noise.
+  return hits.reduce((bits, n, arc) => (n > 1 ? bits | (1 << arc) : bits), 0);
+}
