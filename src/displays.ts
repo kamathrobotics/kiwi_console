@@ -101,9 +101,10 @@ export function registerDisplays(registry: DisplayRegistry) {
   });
   registry.registerConverter('depth-cloud', pointCloudConverter, (_topic, options) => {
     const frames = options.colorChannel ? camera(options.colorChannel as string) : [];
+    const pad = padCloud(); // the number of valid depth pixels changes from image to image
     return {
       messageType: 'sensor_msgs/msg/CompressedImage',
-      decode: async (message: CompressedImage) => depthToCloud(message, options.intrinsics as Intrinsics, await colorsAt(frames, message.header.stamp)),
+      decode: async (message: CompressedImage) => pad(await depthToCloud(message, options.intrinsics as Intrinsics, await colorsAt(frames, message.header.stamp))),
     };
   });
 }

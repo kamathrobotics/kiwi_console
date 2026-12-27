@@ -373,7 +373,7 @@ const layers = (): Record<string, [string, Record<string, unknown>][]> => ({
     ['map', { ...COSTMAP, topic: topic('/keepout_filter_mask'), layer: 3, z: 0.03 }],
   ],
   LiDAR: [['laser-scan', { topic: topic('/scan'), color: 0xffe600, size: 6 }]],
-  ToF: [['point-cloud', { topic: topic('/tof/pointcloud'), size: 6, ...BY_DISTANCE }]],
+  ToF: [['growing-cloud', { topic: topic('/tof/pointcloud'), size: 6, ...BY_DISTANCE }]],
   'Depth map': [['growing-cloud', { topic: topic('/depth_costmap/octomap_point_cloud_centers'), size: 5, ...BY_HEIGHT }]],
   'Ceiling map': [['growing-cloud', { topic: topic('/ceiling_costmap/octomap_point_cloud_centers'), size: 5, ...BY_HEIGHT }]],
 });
