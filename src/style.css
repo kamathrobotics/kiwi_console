@@ -50,14 +50,15 @@ header .brand img { display: block; width: 174px; }
 .gap { margin-left: auto; }
 /* The stack: a button with a light, apart from the title by a divider. Grey off, amber on the way, green running. */
 #stack { display: flex; flex: none; align-items: center; gap: 8px; padding: 0 14px; }
-header .brand:has(+ #stack:not([hidden])) { height: 26px; margin-right: 6px; padding-right: 14px; border-right: 1px solid var(--line); }
+header:has(> :is(#simTag, #stack):not([hidden])) .brand { height: 26px; margin-right: 6px; padding-right: 14px; border-right: 1px solid var(--line); }
 #stack:hover:not(:disabled) { border-color: var(--accent); }
 #stack::before { content: ''; width: 9px; height: 9px; border-radius: 50%; background: var(--quiet); }
 #stack:is([data-state='starting'], [data-state='stopping'])::before { background: var(--warn); animation: linking 1s infinite; }
 #stack:is([data-state='running'], [data-state='external']) { border-color: #35e07c66; }
 #stack:is([data-state='running'], [data-state='external'])::before { background: var(--ok); box-shadow: 0 0 10px var(--ok); }
 #stack[data-state='lost']::before { background: var(--bad); }
-#simTag { padding: 4px 9px; border: 1px solid var(--pink); border-radius: 8px; color: var(--pink); font: 700 11px var(--head); letter-spacing: 2px; text-transform: uppercase; }
+/* In the simulation it stands where the stack button stands with a real robot, at the same height. */
+#simTag { display: flex; flex: none; align-items: center; height: 42px; box-sizing: border-box; padding: 0 14px; border: 1px solid var(--pink); border-radius: 10px; background: var(--raised); font-weight: 600; font-size: 14px; }
 /* A fixed width, so nothing moves when the number changes. The type is that of the speeds. */
 #status, #motion { display: flex; align-items: center; gap: 14px; flex: none; white-space: pre; }
 #status { margin-left: auto; font: 500 14px var(--mono); }
@@ -178,6 +179,8 @@ summary + .tiles { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 .estop:hover { border-color: #fff; background: #ff2f4c; }
 .estop[aria-pressed='true'] { background: #fff; color: #e5203c; box-shadow: 0 0 0 3px #e5203c, 0 0 28px 6px #e5203c; }
 body.clean #panels { display: none; }
+/* A stopped stack has nothing to show or to stop: only the bars stay. A stack started outside is not 'stopped'. */
+body:has(#stack[data-state='stopped']:not([hidden])) :is(#scene, #panels, #estop, #hint) { visibility: hidden; }
 
 #hint { position: fixed; bottom: calc(var(--foot, 52px) + 22px); left: 50%; translate: -50% 0; padding: 9px 16px; background: var(--accent); color: var(--on-accent); font-weight: 600; white-space: nowrap; pointer-events: none; }
 #alert { position: fixed; z-index: 5; top: calc(var(--head, 52px) + 20px); left: 50%; translate: -50% 0; width: max-content; max-width: min(560px, 92vw); display: flex; align-items: center; gap: 12px; padding: 8px 8px 8px 16px; background: var(--panel); border: 1px solid var(--bad); border-radius: 14px; box-shadow: 0 8px 24px #0004; font-weight: 600; }
@@ -248,7 +251,7 @@ aside details:not(:has([data-needs]:not([data-absent]))), #pip:has(#camera[data-
   header::after { content: ''; order: 1; flex-basis: 100%; margin-top: -6px; }
   #router, #batt { order: 2; }
   #router.open, #router:has(#connect:not([data-link='on'])) { order: 2; flex: 1 1 0; }
-  header .brand:has(+ #stack:not([hidden])) { margin-right: 0; padding-right: 8px; }
+  header:has(> :is(#simTag, #stack):not([hidden])) .brand { margin-right: 0; padding-right: 8px; }
   #stack { padding: 0 10px; white-space: nowrap; }
   footer { left: 8px; right: 8px; padding: 5px 8px 5px 5px; }
   #row { flex: 1 1 100%; }
