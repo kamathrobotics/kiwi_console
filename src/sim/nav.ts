@@ -142,9 +142,12 @@ export function plan(cost: Uint8Array, start: Point, goal: Point): Point[] | und
   return path;
 }
 
-/** Collision monitor's approach polygon: slow so that the footprint stays 0.8 s from 10 scan points. */
+/**
+ * Collision monitor's approach polygon, as Nav2's: the time to a collision is the time of the last step that is
+ * still free, so it stops one step short and the robot can still drive away. Points already inside stop all.
+ */
 export function monitor(command: Twist, points: Point[]): { command: Twist; action: 0 | 3 } {
-  for (let t = 0; t <= 0.8; t += 0.1) {
+  const inside = (t: number) => {
     const at = { x: command.vx * t, y: command.vy * t, yaw: command.wz * t };
     const [cos, sin] = [Math.cos(at.yaw), Math.sin(at.yaw)];
     let count = 0;
@@ -152,9 +155,14 @@ export function monitor(command: Twist, points: Point[]): { command: Twist; acti
       const [dx, dy] = [x - at.x, y - at.y];
       if (Math.abs(cos * dx + sin * dy) <= RADIUS && Math.abs(-sin * dx + cos * dy) <= RADIUS) count++;
     }
-    if (count < 10) continue;
-    const scale = t / 0.8;
-    return { command: { vx: command.vx * scale, vy: command.vy * scale, wz: command.wz * scale }, action: 3 };
+    return count >= 10;
+  };
+  const stopped = { command: { vx: 0, vy: 0, wz: 0 }, action: 3 as const };
+  if (inside(0)) return stopped;
+  for (let step = 0; step <= 8; step++) {
+    if (!inside((step + 1) * 0.1)) continue;
+    const scale = step / 8;
+    return step ? { command: { vx: command.vx * scale, vy: command.vy * scale, wz: command.wz * scale }, action: 3 } : stopped;
   }
   return { command, action: 0 };
 }

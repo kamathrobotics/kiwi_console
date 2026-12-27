@@ -82,4 +82,13 @@ test('the simulated Kiwi maps the arena, navigates round an obstacle and stops s
   assert.equal(slowed.action, 3);
   assert.ok(slowed.command.vx < 0.15);
   assert.equal(monitor({ vx: -0.2, vy: 0, wz: 0 }, wall).action, 0);
+
+  // Driving into the wall for 30 s stops short of it, and the robot can still back away.
+  let near = wall;
+  for (let i = 0; i < 300; i++) {
+    const moved = monitor({ vx: 0.2, vy: 0, wz: 0 }, near).command.vx * 0.1;
+    near = near.map(([x, y]): [number, number] => [x - moved, y]);
+  }
+  assert.ok(near[0]![0] > 0.17, 'the wall stays outside the footprint');
+  assert.equal(monitor({ vx: -0.2, vy: 0, wz: 0 }, near).command.vx, -0.2);
 });
