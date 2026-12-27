@@ -15,7 +15,7 @@
 
   <header>
     <picture class="brand">
-      <source media="(max-width: 900px)" srcset="/assets/kiwi-icon.svg" />
+      <source media="(max-width: 900px)" srcset="/assets/kiwi-logo-stacked.svg" />
       <img src="/assets/kiwi-logo.svg" alt="Kiwi Console" />
     </picture>
     <button id="stack" data-state="stopped" hidden>Start stack</button>
@@ -30,6 +30,9 @@
     <span data-needs="battery" inert hidden id="batt" title="Robot battery"><i><u></u></i><span id="battery"></span><span id="volts"></span></span>
     <button id="controls" class="square" aria-haspopup="dialog" aria-label="Controls" title="Controls">
       <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h9M17 6h3M15 4v4M4 12h3M11 12h9M9 10v4M4 18h11M19 18h1M17 16v4" /></svg>
+    </button>
+    <button id="clean" class="square" aria-pressed="false" aria-label="Hide the panels" title="Hide the panels">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.5-6 10-6 10 6 10 6-3.5 6-10 6-10-6-10-6z"/><circle cx="12" cy="12" r="2.5"/></svg>
     </button>
     <button id="full" aria-label="Fullscreen" title="Fullscreen">
       <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5" /></svg>

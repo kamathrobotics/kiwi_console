@@ -24,7 +24,7 @@
 body { height: 100dvh; overflow: hidden; background: var(--canvas); color: var(--ink); user-select: none; }
 button, input { font: inherit; color: inherit; }
 button {
-  min-height: 40px; padding: 4px 12px; font-weight: 600; font-size: 13px;
+  min-height: 44px; padding: 4px 12px; font-weight: 600; font-size: 14px;
   background: var(--raised); border: 1px solid transparent; border-radius: 10px; cursor: pointer; touch-action: manipulation;
   transition: background-color .12s, border-color .12s, scale .12s;
 }
@@ -41,8 +41,8 @@ header, footer, details, #pip, #hint {
   background: var(--panel); border: 1px solid var(--line); border-radius: 14px; box-shadow: 0 8px 24px #0004;
 }
 header, footer { position: fixed; left: 12px; right: 12px; display: flex; align-items: center; gap: 8px; }
-header { top: 12px; height: 52px; padding: 0 8px 0 16px; }
-footer { bottom: 12px; height: 52px; gap: 18px; padding: 0 14px 0 5px; }
+header { top: 12px; min-height: 52px; flex-wrap: wrap; padding: 7px 8px 7px 16px; box-sizing: border-box; }
+footer { bottom: 12px; min-height: 52px; flex-wrap: wrap; row-gap: 6px; gap: 6px 18px; padding: 5px 14px 5px 5px; box-sizing: border-box; }
 
 /* In the manner of the Kamath Robotics wordmark: a heavy name over a light, widely spaced second word. */
 header .brand { display: flex; flex: none; align-items: center; }
@@ -60,17 +60,17 @@ header .brand:has(+ #stack:not([hidden])) { height: 26px; margin-right: 6px; pad
 #simTag { padding: 4px 9px; border: 1px solid var(--pink); border-radius: 8px; color: var(--pink); font: 700 11px var(--head); letter-spacing: 2px; text-transform: uppercase; }
 /* A fixed width, so nothing moves when the number changes. The type is that of the speeds. */
 #status, #motion { display: flex; align-items: center; gap: 14px; flex: none; white-space: pre; }
-#status { margin-left: auto; font: 500 12px var(--mono); }
+#status { margin-left: auto; font: 500 14px var(--mono); }
 #turn { font-weight: inherit; }
 /* A divider between the values, as between the title and the stack button. */
 #motion > span + span { display: flex; align-items: center; height: 26px; padding-left: 14px; border-left: 1px solid var(--line); }
 
-header button, header select, #router input { height: 36px; min-height: 36px; }
+header button, header select, #router input { height: 42px; min-height: 42px; }
 header select { padding: 0 8px; font: 500 12px var(--mono); color: var(--ink); background: #00000055; border: 1px solid var(--line); border-radius: 10px; }
 #router { display: flex; gap: 6px; min-width: 0; }
-#router input { width: calc(15ch + 26px);  /* room for xxx.xxx.xxx.xxx */ min-width: 0; padding: 0 12px; font: 500 12px var(--mono); background: #00000055; border: 1px solid var(--line); border-radius: 10px; user-select: text; }
+#router input { width: calc(15ch + 26px);  /* room for xxx.xxx.xxx.xxx */ min-width: 0; padding: 0 12px; font: 500 14px var(--mono); background: #00000055; border: 1px solid var(--line); border-radius: 10px; user-select: text; }
 #connect { display: flex; align-items: center; justify-content: center; gap: 8px; width: 122px; }
-#linkPill { display: none; align-items: center; gap: 8px; max-width: 24ch; padding: 0 12px; overflow: hidden; font: 500 12px var(--mono); white-space: nowrap; text-overflow: ellipsis; }
+#linkPill { display: none; align-items: center; gap: 8px; max-width: 24ch; padding: 0 12px; overflow: hidden; font: 500 14px var(--mono); white-space: nowrap; text-overflow: ellipsis; }
 #linkPill::before { content: ''; flex: none; width: 9px; height: 9px; border-radius: 50%; background: var(--ok); box-shadow: 0 0 10px var(--ok); }
 #router:has(#connect[data-link='on']):not(.open) > :is(input, #connect) { display: none; }
 #router:has(#connect[data-link='on']):not(.open) > #linkPill { display: flex; }
@@ -78,9 +78,9 @@ header select { padding: 0 8px; font: 500 12px var(--mono); color: var(--ink); b
 #connect[data-link='wait']::before { background: var(--warn); animation: linking 1s infinite; }
 #connect[data-link='on']::before { background: var(--ok); }
 @keyframes linking { 50% { opacity: 0.35; } }
-.square, #full { width: 40px; padding: 0; display: grid; place-items: center; }
+.square, #full { width: 44px; padding: 0; display: grid; place-items: center; }
 
-#batt { display: flex; align-items: center; gap: 6px; height: 36px; padding: 0 12px; font: 500 12px var(--mono); background: var(--raised); border-radius: 10px; white-space: nowrap; }
+#batt { display: flex; align-items: center; gap: 6px; height: 42px; padding: 0 12px; font: 500 14px var(--mono); background: var(--raised); border-radius: 10px; white-space: nowrap; }
 #batt i { position: relative; width: 28px; height: 14px; padding: 1.5px; border: 1.5px solid; border-radius: 3px; }
 #batt i::after { content: ''; position: absolute; right: -4px; top: 3px; width: 2px; height: 6px; background: currentColor; }
 #batt u { display: block; height: 100%; background: currentColor; }
@@ -101,37 +101,37 @@ header select { padding: 0 8px; font: 500 12px var(--mono); color: var(--ink); b
 /* Columns: controls on the left, what the robot sees on the right. */
 /* One column on a narrow screen. Elsewhere the wrapper takes no part in the layout. */
 #panels { display: contents; }
-aside, #cards { position: fixed; top: 74px; bottom: 74px; overflow: auto; scrollbar-width: thin; pointer-events: none; }
-aside { left: 12px; width: 244px; }
-#cards { right: 12px; bottom: 154px; width: clamp(244px, 28vw, 360px); }
+aside, #cards { position: fixed; top: calc(var(--head, 52px) + 22px); bottom: calc(var(--foot, 52px) + 22px); overflow: auto; scrollbar-width: thin; pointer-events: none; }
+aside { left: 12px; width: 264px; }
+#cards { right: 12px; bottom: calc(var(--foot, 52px) + 80px); width: clamp(244px, 28vw, 360px); }
 details { margin-bottom: 8px; padding: 10px; pointer-events: auto; }
-summary { display: flex; align-items: center; gap: 8px; min-height: 30px; list-style: none; cursor: pointer; font: 700 15px var(--head); }
+summary { display: flex; align-items: center; gap: 8px; min-height: 38px; list-style: none; cursor: pointer; font: 700 14px var(--head); letter-spacing: 1.5px; text-transform: uppercase; }
 summary::-webkit-details-marker { display: none; }
 summary::before { content: ''; width: 6px; height: 6px; margin: 0 2px; border: solid var(--quiet); border-width: 0 2px 2px 0; rotate: -45deg; transition: rotate .15s; }
 details[open] > summary::before { rotate: 45deg; }
 details[open] > summary { margin-bottom: 8px; }
 .tools { display: flex; gap: 4px; margin-left: auto; }
-.tools button { display: grid; place-items: center; width: 34px; height: 30px; min-height: 0; padding: 0; }
+.tools button { display: grid; place-items: center; width: 40px; height: 38px; min-height: 0; padding: 0; }
 .tools b { font: 700 12px var(--head); }
 
 /* The layer switches are checkboxes that look like buttons. */
 .opts { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 4px; }
-.opts label { position: relative; display: grid; place-items: center; min-height: 36px; border: 1px solid var(--line); border-radius: 10px; font: 600 12px Inter, system-ui, sans-serif; color: var(--quiet); cursor: pointer; }
+.opts label { position: relative; display: grid; place-items: center; min-height: 44px; border: 1px solid var(--line); border-radius: 10px; font: 600 13px Inter, system-ui, sans-serif; color: var(--quiet); cursor: pointer; }
 .opts input { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0 !important; cursor: inherit; }
 .opts label:has(:checked:enabled) { background: #ff7a2f26; border-color: var(--accent); color: var(--accent); }
 .opts label:has(:disabled) { opacity: .4; }
 .opts label:has(:focus-visible) { outline: 2px solid var(--accent); outline-offset: 2px; }
 
 .tiles { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 4px; }
-.tiles button { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; min-height: 56px; padding: 4px 2px; font-size: 11px; line-height: 1.2; }
+.tiles button { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; min-height: 60px; padding: 4px 2px; font-size: 12px; line-height: 1.2; }
 summary + .tiles { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 
 #pip { padding: 10px; }
 #pip canvas { display: block; width: 100%; aspect-ratio: 16 / 9; border-radius: 8px; background: #000; }
 #cards:has(.big) { z-index: 5; }
-#cards details.big { position: fixed; left: 12px; right: 12px; top: 74px; bottom: 74px; display: flex; flex-direction: column; margin: 0; }
-#pip.big canvas { height: calc(100dvh - 208px); aspect-ratio: auto; object-fit: contain; }
-#mapCard.big canvas { height: calc(100dvh - 328px); aspect-ratio: auto; }
+#cards details.big { position: fixed; left: 12px; right: 12px; top: calc(var(--head, 52px) + 22px); bottom: calc(var(--foot, 52px) + 80px); display: flex; flex-direction: column; margin: 0; }
+#pip.big canvas { height: calc(100dvh - var(--head, 52px) - var(--foot, 52px) - 170px); aspect-ratio: auto; object-fit: contain; }
+#mapCard.big canvas { height: calc(100dvh - var(--head, 52px) - var(--foot, 52px) - 290px); aspect-ratio: auto; }
 .shot { position: relative; }
 #mapCard .shot { margin-bottom: 8px; }
 #rec .dot { fill: var(--bad); stroke: none; }
@@ -140,7 +140,7 @@ summary + .tiles { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 #flash.on { animation: flash .5s ease-out; }
 @keyframes flash { from { opacity: .9; } }
 #map2d { display: block; width: 100%; aspect-ratio: 16 / 10; border-radius: 8px; background: var(--canvas); touch-action: none; }
-.badge { position: absolute; top: 7px; left: 7px; display: flex; align-items: center; gap: 6px; padding: 2px 8px; border-radius: 5px; background: #000b; font: 500 11px var(--mono); text-transform: uppercase; pointer-events: none; }
+.badge { position: absolute; top: 7px; left: 7px; display: flex; align-items: center; gap: 6px; padding: 2px 8px; border-radius: 5px; background: #000b; font: 500 12px var(--mono); text-transform: uppercase; pointer-events: none; }
 .badge[hidden] { display: none; }
 .badge::before { content: ''; width: 8px; height: 8px; border-radius: 50%; background: var(--bad); animation: linking 1s infinite; }
 .badge[data-state='switching']::before { background: var(--quiet); animation: none; }
@@ -149,7 +149,7 @@ summary + .tiles { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 .badge[data-state='lost']::before { background: var(--bad); animation: none; }
 .tools button:disabled { opacity: .3; }
 .pair { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; }
-.pair button { min-height: 36px; padding-inline: 4px; }
+.pair button { min-height: 44px; padding-inline: 4px; }
 /* Initial pose shows only under AMCL, where it is the only button of the row. */
 #pose { grid-column: 1 / -1; }
 #pose[aria-pressed='true'] { background: #ff7a2f26; color: var(--accent); }
@@ -158,9 +158,9 @@ summary + .tiles { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 #row { display: flex; flex: none; align-items: center; gap: 5px; }
 #row > div { display: flex; gap: 2px; padding: 2px; background: var(--raised); border-radius: 10px; }
 #mode, #mapMode { width: 200px; }
-#mode button, #mapMode button { flex: 1; height: 36px; min-height: 36px; background: none; color: var(--quiet); }
+#mode button, #mapMode button { flex: 1; height: 42px; min-height: 42px; background: none; color: var(--quiet); }
 #mode button[aria-pressed='true'], #mapMode button[aria-pressed='true'] { background: var(--accent); color: var(--on-accent); }
-#vitals { margin-left: auto; font: 500 12px var(--mono); white-space: nowrap; }
+#vitals { margin-left: auto; font: 500 14px var(--mono); white-space: nowrap; }
 #vitals span { display: flex; align-items: center; gap: 7px; height: 32px; padding: 0 10px; color: var(--quiet); }
 #vitals span::before { content: ''; width: 8px; height: 8px; border-radius: 50%; background: var(--ok); }
 #vitals span[inert]::before, #vitals span:has(b.none)::before { background: var(--quiet); }
@@ -172,15 +172,15 @@ summary + .tiles { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 #vitals span:has(b.bad)::before { background: var(--bad); }
 
 .estop {
-  position: fixed; z-index: 10; right: 12px; bottom: 74px; width: 72px; height: 72px; padding: 0; border-radius: 50%;
-  font: 700 14px var(--head); letter-spacing: 1px; color: #fff; background: #e5203c; border: 3px solid #fff;
-  box-shadow: 0 0 0 3px #e5203c, 0 8px 22px #e5203c66;
+  /* Above the Kamath Robotics logo, outside the bottom bar. */
+  position: fixed; z-index: 10; right: 12px; bottom: calc(var(--foot, 52px) + 22px); height: 48px; width: 150px; box-shadow: 0 8px 22px #e5203c66; font: 700 16px var(--head); letter-spacing: 2px; color: #fff; background: #e5203c; border: 2px solid #fff;
 }
 .estop:hover { border-color: #fff; background: #ff2f4c; }
 .estop[aria-pressed='true'] { background: #fff; color: #e5203c; box-shadow: 0 0 0 3px #e5203c, 0 0 28px 6px #e5203c; }
+body.clean #panels { display: none; }
 
-#hint { position: fixed; bottom: 74px; left: 50%; translate: -50% 0; padding: 9px 16px; background: var(--accent); color: var(--on-accent); font-weight: 600; white-space: nowrap; pointer-events: none; }
-#alert { position: fixed; z-index: 5; top: 72px; left: 50%; translate: -50% 0; width: max-content; max-width: min(560px, 92vw); display: flex; align-items: center; gap: 12px; padding: 8px 8px 8px 16px; background: var(--panel); border: 1px solid var(--bad); border-radius: 14px; box-shadow: 0 8px 24px #0004; font-weight: 600; }
+#hint { position: fixed; bottom: calc(var(--foot, 52px) + 22px); left: 50%; translate: -50% 0; padding: 9px 16px; background: var(--accent); color: var(--on-accent); font-weight: 600; white-space: nowrap; pointer-events: none; }
+#alert { position: fixed; z-index: 5; top: calc(var(--head, 52px) + 20px); left: 50%; translate: -50% 0; width: max-content; max-width: min(560px, 92vw); display: flex; align-items: center; gap: 12px; padding: 8px 8px 8px 16px; background: var(--panel); border: 1px solid var(--bad); border-radius: 14px; box-shadow: 0 8px 24px #0004; font-weight: 600; }
 #alert button { flex: none; }
 .logo { display: flex; flex: none; align-self: stretch; align-items: center; padding-left: 11px; border-left: 1px solid var(--line); }
 .logo img { width: 128px; height: 32px; margin: -5px -21px -5px -22px; }
@@ -193,7 +193,7 @@ summary + .tiles { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 #askYes { background: var(--accent); color: var(--on-accent); }
 #stack { flex: none; margin-right: 8px; padding: 0 12px; }
 #startOptions { display: contents; }
-#pick { display: flex; flex-wrap: wrap; gap: 8px; }
+#pick { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; }
 #pick select { flex: 1; min-width: 0; min-height: 44px; padding: 0 8px; font: 500 14px var(--mono); color: var(--ink); background: #00000055; border: 1px solid var(--line); border-radius: 10px; }
 #askYes:disabled { opacity: .45; }
 #settings .bar { display: flex; align-items: center; gap: 8px; }
@@ -217,7 +217,6 @@ summary + .tiles { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 aside details:not(:has([data-needs]:not([data-absent]))), #pip:has(#camera[data-absent]), #mapCard:has(.shot[data-absent]), .pair:not(:has(button:not([data-absent]))) { display: none; }
 #vitals:not(:has(> span:not([inert], [hidden]))) { display: none; }
 
-@media (pointer: coarse) { .opts label { min-height: 38px; } .tools button { height: 34px; width: 38px; } }
 /* Narrower screens: each bar stays one row, and the least important things leave first. */
 @media (max-width: 1100px) {
   header .brand img { width: 144px; }
@@ -227,8 +226,10 @@ aside details:not(:has([data-needs]:not([data-absent]))), #pip:has(#camera[data-
   #mode button, #mapMode button { padding: 0 9px; }
 }
 @media (max-width: 900px) {
-  header .brand img { width: 36px; }
-  #motion, #row > #vitals { display: none; }
+  header .brand img { width: 56px; }
+  #row { flex-wrap: wrap; min-width: 0; }
+  /* The bar is in two lines here: the logo stays at the right, under STOP, with no divider. */
+  .logo { margin-left: auto; border-left: 0; }
   aside { width: 188px; }
   #cards { width: clamp(180px, 32vw, 252px); }
   .opts, .pair { grid-template-columns: 1fr 1fr; }
@@ -237,40 +238,31 @@ aside details:not(:has([data-needs]:not([data-absent]))), #pip:has(#camera[data-
 }
 /* The address shows only while there is no link. */
 @media (max-width: 760px) {
-  header:has(#router.open) :is(#stack, #batt) { display: none; }
-  #router.open { flex: 1; }
-  #router:has(#connect:not([data-link='on'])) { flex: 1; }
+  #router.open, #router:has(#connect:not([data-link='on'])) { order: 1; flex: 1 1 100%; }
   #router input { flex: 1; width: 0; }
 }
 /* A phone: one column of panels beside STOP, the modes across the bottom. */
 @media (max-width: 560px) {
-  header { left: 8px; right: 8px; gap: 5px; padding: 0 6px 0 10px; }
+  header { left: 8px; right: 8px; gap: 6px 5px; padding: 7px 6px 7px 10px; }
+  /* Two lines: the title, the stack and the buttons, then the link and the battery. */
+  header::after { content: ''; order: 1; flex-basis: 100%; margin-top: -6px; }
+  #router, #batt { order: 2; }
+  #router.open, #router:has(#connect:not([data-link='on'])) { order: 2; flex: 1 1 0; }
   header .brand:has(+ #stack:not([hidden])) { margin-right: 0; padding-right: 8px; }
   #stack { padding: 0 10px; white-space: nowrap; }
-  #connect { display: flex; flex: none; align-items: center; justify-content: center; gap: 0; width: 36px; padding: 0; font-size: 0; }
-  #batt { padding: 0 8px; }
-  #linkPill { justify-content: center; flex: none; gap: 0; width: 36px; max-width: none; padding: 0; font-size: 0; }
-  #router:not(.open):has(#connect[data-link='on']) { flex: none; }
-  #router.open #connect { width: auto; padding: 0 10px; gap: 6px; font-size: 13px; }
-  #simTag { padding: 4px 6px; letter-spacing: 0; font-size: 0; }
-  #simTag::after { content: "Sim"; font-size: 11px; }
-  #battery, #volts { display: none; }
-  #status, .logo { display: none; }
-  footer { left: 8px; right: 8px; height: auto; padding: 0; background: none; border: 0; box-shadow: none; }
-  #row { flex: 1; min-width: 0; }
-  #row > div { flex: 1; min-width: 0; background: var(--panel); border: 1px solid var(--line); }
+  footer { left: 8px; right: 8px; padding: 5px 8px 5px 5px; }
+  #row { flex: 1 1 100%; }
+  #row > div { flex: 1; min-width: 0; }
   #mode button, #mapMode button { min-width: 0; padding: 0; font-size: 12px; }
-  .estop { right: 8px; bottom: 68px; }
-  #panels { display: flex; flex-direction: column; gap: 8px; position: fixed; top: 68px; bottom: 60px; padding-block: 8px; mask: linear-gradient(#0000, #000 12px, #000 calc(100% - 12px), #0000); left: 8px; width: min(252px, 100% - 96px); overflow: auto; overscroll-behavior: contain; scrollbar-width: thin; pointer-events: none; }
+  #panels { display: flex; flex-direction: column; gap: 8px; position: fixed; top: calc(var(--head, 52px) + 16px); bottom: calc(var(--foot, 52px) + 14px); padding-block: 8px; mask: linear-gradient(#0000, #000 12px, #000 calc(100% - 12px), #0000); left: 8px; width: min(252px, 100% - 122px); overflow: auto; overscroll-behavior: contain; scrollbar-width: thin; pointer-events: none; }
   #panels > aside, #panels > #cards { position: static; flex: none; width: auto; overflow: visible; }
   #panels:has(.big) { z-index: 5; mask: none; }
+  .estop { right: 8px; width: 100px; }
   #pip summary { flex-wrap: nowrap; }
   #pip .tools { width: auto; }
   #cards details.big { left: 8px; right: 8px; }
   #hint { width: max-content; max-width: calc(100% - 16px); white-space: normal; text-align: center; }
 }
-@media (max-width: 400px) { header .brand { display: none; } }
-@media (max-width: 340px) { #full { display: none; } }
 @media (prefers-reduced-motion: reduce) {
   * { transition: none !important; }
   #flash.on { animation: none; }

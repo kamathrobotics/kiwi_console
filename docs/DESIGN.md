@@ -18,7 +18,7 @@ Red is for the e-stop and faults.
 The page shows only what the running stack offers. A reading that does not exist is not shown, not even as a dash.
 The Kamath Robotics logo stays at the bottom right. Key bindings are only in the **Controls** dialog, which opens
 on the list for the controls in hand. The header uses the Kiwi Console pixel wordmark in amber and cream, with a coral shadow. Narrow screens use the stacked icon.
-The speeds are one line in the bottom bar, right aligned, left of the logo. The battery percentage and voltage share one box in the top bar. Orange marks only what is selected. While linked, the address and Disconnect wait behind a pill that shows the address. The mode buttons show the drive and map modes. A tag beside Connect marks the simulation. On narrower screens each bar stays one row and the least important items leave first; on a phone the cards form one scrolling column, the connection pill and Connect are lights.
+The speeds are one line in the bottom bar, right aligned, left of the logo. The battery percentage and voltage share one box in the top bar. Orange marks only what is selected. While linked, the address and Disconnect wait behind a pill that shows the address. The mode buttons show the drive and map modes. A tag beside Connect marks the simulation. On narrower screens nothing in a bar is hidden: each bar takes a second line, and the panels move to fit. STOP floats above the logo, outside the bottom bar. The eye button hides the panels for a clear view; the bars and STOP stay. All card titles have one style, and controls are at least 40 px high.
 
 ## Controls
 The Steam Deck mapping is the robot's own `base_teleop.yaml`. The page publishes `sensor_msgs/Joy`; it does not

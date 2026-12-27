@@ -98,6 +98,16 @@ for (const button of document.querySelectorAll<HTMLButtonElement>('.max')) {
   });
 }
 
+// A bar takes a second line on a narrow screen: what floats between the bars reads their height.
+const bars = new ResizeObserver(() => {
+  for (const [name, bar] of [['--head', 'header'], ['--foot', 'footer']] as const)
+    document.documentElement.style.setProperty(name, `${document.querySelector(bar)!.offsetHeight}px`);
+});
+for (const bar of document.querySelectorAll('header, footer')) bars.observe(bar);
+
+// Clear view: the panels go, the bars and STOP stay.
+$('clean').addEventListener('click', () => ($('clean').ariaPressed = String(document.body.classList.toggle('clean'))));
+
 // Inside shell.html the full screen belongs to the outer page, so that it survives a reload.
 const screenDocument = () => (window.frameElement ? window.top! : window).document;
 $('full').addEventListener('click', () => {
