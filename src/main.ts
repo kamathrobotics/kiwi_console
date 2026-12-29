@@ -110,6 +110,8 @@ $('clean').addEventListener('click', () => ($('clean').ariaPressed = String(docu
 
 // Inside shell.html the full screen belongs to the outer page, so that it survives a reload.
 const screenDocument = () => (window.frameElement ? window.top! : window).document;
+// An iPhone has no full screen for a page.
+$('full').hidden = !document.documentElement.requestFullscreen;
 $('full').addEventListener('click', () => {
   const page = screenDocument();
   void (page.fullscreenElement ? page.exitFullscreen() : page.documentElement.requestFullscreen());
