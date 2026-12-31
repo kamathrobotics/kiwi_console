@@ -374,7 +374,7 @@ const VOLATILE = { reliability: 'reliable', durability: 'volatile', history: 'ke
 /** Always drawn when TF has them: axes 0.16 m long, with these names. */
 const frames = () => ({
   frames: ['map', 'odom', 'base_link', 'nav2_target'].map(frame),
-  rename: { base_link: 'base', nav2_target: 'target' },
+  rename: { base_link: '', nav2_target: 'target' },  // the model shows the base
   axesLength: 0.16,
   showLinks: false,
   nameSize: 0.07,
