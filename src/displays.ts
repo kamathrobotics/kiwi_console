@@ -90,8 +90,8 @@ class FootprintRing extends ObjectDisplay {
         paint[4 * i + 3] = 0.95 * ((from ? 1 - f : 0) + (to ? f : 0));
       }
       band.setAttribute('color', new BufferAttribute(paint, 4));
-      // The body must not hide a warning.
-      const warning = new Mesh(band, new MeshBasicMaterial({ vertexColors: true, transparent: true, depthTest: false }));
+      // On the floor, so the body hides the part behind it.
+      const warning = new Mesh(band, new MeshBasicMaterial({ vertexColors: true, transparent: true }));
       warning.position.z = 0.035;
       warning.renderOrder = 10;
       ring.add(warning);
